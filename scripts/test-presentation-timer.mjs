@@ -17,3 +17,31 @@ test('duration form accepts presets and validates custom minutes without forced 
 test('phone duration apply sends a host command and preserves the draft until confirmation',()=>{const h=harness();Object.assign(h.state.remote,{connected:true,features:{timer:1}});h.$('#remoteTimerDuration').value='custom';h.$('#remoteTimerDuration').dataset.dirty='1';h.$('#remoteTimerMinutes').value='27';h.c.applyTimerDuration(true);assert.deepEqual(h.sent.map(x=>[x[0],x[1].durationMs]),[['timer-duration',1620000]]);assert.equal(h.$('#remoteTimerDuration').dataset.dirty,'1')});
 
 test('real edit handlers advance draft revision even when input returns to an earlier value',()=>{const h=harness();h.c.setupTimerControls();const s=h.$('#remoteTimerDuration'),i=h.$('#remoteTimerMinutes');s.value='custom';s.handlers.change();const first=s.dataset.editRevision;i.value='15';i.handlers.input();i.value='20';i.handlers.input();i.value='15';i.handlers.input();assert.equal(Number(s.dataset.editRevision),Number(first)+3);assert.equal(s.dataset.dirty,'1')});
+
+test('only the next host clock action is shown; the remote keeps separate controls',()=>{
+ const h=harness(),start=h.$('#timerStartButton'),pause=h.$('#timerPauseButton'),reset=h.$('#resetTimerButton');
+ const check=(running,label)=>{
+  assert.equal(start.hidden,running);
+  assert.equal(start.disabled,running);
+  assert.equal(start.textContent,label);
+  assert.equal(pause.hidden,!running);
+  assert.equal(pause.disabled,!running);
+  assert.equal(reset.hidden,false);
+  assert.equal(h.$('#remoteTimerStart').hidden,false);
+  assert.equal(h.$('#remoteTimerPause').hidden,false);
+ };
+ h.c.renderTimerUi();check(false,'timerStart');
+ h.c.timerAction('start');check(true,'timerStart');
+ h.c.timerAction('pause');check(false,'timerResume');
+ h.c.timerAction('resume');check(true,'timerStart');
+ h.c.resetTimer();check(false,'timerStart');
+});
+
+test('changing clock action keeps keyboard focus in place, never stealing it from another field',()=>{
+ const h=harness(),start=h.$('#timerStartButton'),pause=h.$('#timerPauseButton'),input=h.$('#timerMinutes');
+ h.c.renderTimerUi();
+ for(const button of [start,pause])button.focus=()=>{assert.ok(!button.disabled&&!button.hidden);h.c.document.activeElement=button};
+ start.focus();h.c.timerAction('start');assert.equal(h.c.document.activeElement,pause);
+ h.c.timerAction('pause');assert.equal(h.c.document.activeElement,start);
+ h.c.document.activeElement=input;h.c.timerAction('resume');h.c.renderTimerUi();assert.equal(h.c.document.activeElement,input);
+});

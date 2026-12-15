@@ -5,9 +5,9 @@ const app=readFileSync('src/index.template.html','utf8');
 const pairing=readFileSync('components/webrtc-qr-pairing.html','utf8');
 const cssClassCount=(src,name)=>[...src.matchAll(new RegExp('\\.'+name+'\\s*\\{','g'))].length;
 
-assert.match(app,/<section class="page-intro" id="introSection">/);
-assert.match(app,/data-i18n="introTitle">スライドをスマホで操作<\/h1>/);
-assert.match(app,/QRで接続します。<\/p>/);
+const intro=app.slice(app.indexOf('id="introSection"'),app.indexOf('id="startView"'));
+assert.match(intro,/<p\b[^>]*data-i18n="lead"/,'brief lead above the two actions');
+assert.doesNotMatch(intro,/<h[1-6]\b/,'the app name is already the page heading');
 assert.doesNotMatch(app,/privacyBadge:|class="privacy-badge"|data-i18n="privacyBadge"/);
 assert.match(app,/state\.file=file;\$\('#introSection'\)\.hidden=true;\$\('#startView'\)\.hidden=true;/);
 assert.match(app,/state\.phase='error';\$\('#loadStatus'\)\.hidden=true;\$\('#introSection'\)\.hidden=false;/);

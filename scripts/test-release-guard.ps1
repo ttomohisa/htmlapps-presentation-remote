@@ -4,6 +4,7 @@ Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
 $version = [string]((Get-Content -Raw -Encoding UTF8 (Join-Path $root 'app.config.json') | ConvertFrom-Json).version)
 $tag = "v$version"
+$releaseCommit = '0123456789abcdef0123456789abcdef01234567'
 $assetNames = @(
   "htmlapps-presentation-remote-v$version.html",
   "htmlapps-presentation-remote-v$version.self-extract.html",
@@ -24,7 +25,7 @@ function global:gh {
       $global:LASTEXITCODE = 1
       return
     }
-    if ($global:releaseGuardScenario -in @('complete', 'missing-asset', 'draft', 'missing-tag')) {
+    if ($global:releaseGuardScenario -in @('complete', 'legacy-branch', 'missing-asset', 'empty-asset', 'pending-asset', 'draft', 'missing-tag', 'moved-tag')) {
       return $tag
     }
     return 'v1.1.2'
@@ -36,12 +37,16 @@ function global:gh {
   if ($endpoint.EndsWith("/releases/tags/$tag")) {
     $names = @($assetNames)
     if ($global:releaseGuardScenario -eq 'missing-asset') { $names = @($names | Where-Object { $_ -ne 'SHA256SUMS.txt' }) }
-    $assets = @($names | ForEach-Object { @{ name = $_; size = 100 } })
-    return (@{ draft = ($global:releaseGuardScenario -eq 'draft'); assets = $assets } | ConvertTo-Json -Depth 5 -Compress)
+    $assets = @($names | ForEach-Object { @{ name = $_; size = 100; state = 'uploaded' } })
+    if ($global:releaseGuardScenario -eq 'empty-asset') { $assets[0].size = 0 }
+    if ($global:releaseGuardScenario -eq 'pending-asset') { $assets[0].state = 'starter' }
+    $target = if ($global:releaseGuardScenario -eq 'legacy-branch') { 'main' } else { $releaseCommit }
+    return (@{ draft = ($global:releaseGuardScenario -eq 'draft'); target_commitish = $target; assets = $assets } | ConvertTo-Json -Depth 5 -Compress)
   }
   if ($endpoint.EndsWith("/git/ref/tags/$tag")) {
     if ($global:releaseGuardScenario -eq 'missing-tag') { $global:LASTEXITCODE = 1; return }
-    return '{"object":{"sha":"0123456789abcdef0123456789abcdef01234567"}}'
+    $sha = if ($global:releaseGuardScenario -eq 'moved-tag') { 'abcdef0123456789abcdef0123456789abcdef01' } else { $releaseCommit }
+    return (@{ object = @{ sha = $sha } } | ConvertTo-Json -Depth 3 -Compress)
   }
   throw "Unexpected mock GitHub API request: $endpoint"
 }
@@ -70,9 +75,13 @@ function Assert-Scenario([string]$scenario, [string]$expectation, [string]$fragm
 try {
   Assert-Scenario 'absent' 'pass' 'publish=true'
   Assert-Scenario 'complete' 'pass' 'publish=false'
+  Assert-Scenario 'legacy-branch' 'pass' 'publish=false'
   Assert-Scenario 'missing-asset' 'fail' 'missing or has an empty asset'
+  Assert-Scenario 'empty-asset' 'fail' 'missing or has an empty asset'
+  Assert-Scenario 'pending-asset' 'fail' 'not fully uploaded'
   Assert-Scenario 'draft' 'fail' 'still a draft'
   Assert-Scenario 'missing-tag' 'fail' 'no readable tag reference'
+  Assert-Scenario 'moved-tag' 'fail' 'does not match the release commit'
   Assert-Scenario 'tag-only' 'fail' 'exists without a release'
   Assert-Scenario 'api-failure' 'fail' 'Failed to list GitHub releases'
   Write-Host 'Offline release guard tests passed.'

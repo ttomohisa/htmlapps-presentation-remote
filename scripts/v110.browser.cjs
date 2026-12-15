@@ -67,13 +67,65 @@ async function pageIn(viewport){const c=await browser.newContext({viewport,local
  assert.equal(await narrowDeck.locator('#compatSummary').isVisible(),true);
  assert.equal(await narrowDeck.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'expanded compatibility does not overflow phone width');
  await narrowDeck.screenshot({path:path.join(out,'mobile-compat-unboxed.png')});
+ await narrowDeck.locator('#compatDetails > summary').click();
+ for(const [width,height] of [[320,568],[393,852],[393,252],[844,390],[1360,900]]){
+  await narrowDeck.setViewportSize({width,height});
+  for(const lang of ['en','ja']){
+   if(await narrowDeck.locator('html').getAttribute('lang')!==lang)await narrowDeck.locator('#languageButton').click();
+   if(width===844){
+    const uncovered=await narrowDeck.evaluate(()=>{
+     window.scrollTo(0,document.documentElement.scrollHeight);
+     return ['connectPhoneButton','blankButton'].every(id=>{
+      const button=document.getElementById(id),r=button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(r.left+10,r.top+r.height/2));
+     });
+    });
+    assert.ok(uncovered,'the thumbnail rail must not cover the controls after scrolling');
+   }
+   const metrics=await narrowDeck.evaluate(()=>{
+    const rect=id=>document.getElementById(id).getBoundingClientRect();
+    const visible=[...document.querySelectorAll('.side-column :is(button,input,select),.nav-bar :is(button,input)')].filter(el=>el.getClientRects().length);
+    return {undersized:visible.filter(el=>rect(el.id).height<44||rect(el.id).width<44).map(el=>el.id),
+     toolsAligned:rect('blankButton').top===rect('pointerButton').top,
+     actionsAligned:rect('timerStartButton').top===rect('resetTimerButton').top,
+     overflow:document.documentElement.scrollWidth>innerWidth};
+   });
+   assert.deepEqual(metrics,{undersized:[],toolsAligned:true,actionsAligned:true,overflow:false},'host controls '+lang+' '+width+'×'+height+': '+JSON.stringify(metrics));
+  }
+ }
+ await narrowDeck.setViewportSize({width:320,height:568});
+ for(const [button,overlay] of [['#blankButton','#blankOverlay'],['#pointerButton','#laser']]){
+  const control=narrowDeck.locator(button);
+  assert.equal(await control.getAttribute('aria-pressed'),'false');
+  const label=await control.innerText();
+  for(const active of [true,false]){
+   await control.press('Space');
+   assert.equal(await control.getAttribute('aria-pressed'),String(active));
+   assert.equal(await control.innerText(),label);
+   assert.equal(await narrowDeck.locator(overlay).isVisible(),active);
+  }
+ }
+ for(const [from,to] of [['#timerStartButton','#timerPauseButton'],['#timerPauseButton','#timerStartButton']]){
+  await narrowDeck.locator(from).press('Enter');
+  assert.equal(await narrowDeck.locator(from).isVisible(),false);
+  assert.equal(await narrowDeck.locator(to).evaluate(el=>document.activeElement===el),true);
+ }
+ await narrowDeck.locator('#resetTimerButton').press('Enter');
+ await pass('host controls fit in both languages, expose pressed state and keep timer keyboard focus');
  await narrowDeck.close();
  await pass('mobile compatibility is unboxed without horizontal scrolling');
  await waitText(host,'#timerStatus','Not started');assert.equal(await host.locator('#timerText').textContent(),'00:00');
  await host.locator('#connectPhoneButton').click();await host.waitForFunction(()=>document.querySelector('[data-host-offer-code]').value.length>100);
  const offer=await host.locator('[data-host-offer-code]').inputValue();await phone.locator('#joinButton').click();await phone.locator('[data-copy="manualOfferReceive"]').click();await phone.locator('[data-join-offer-input]').fill(offer);await phone.locator('[data-action="join-use-offer"]').click();await phone.locator('[data-action="join-create-answer"]').click();await phone.waitForFunction(()=>document.querySelector('[data-join-answer-code]').value.length>100);
  const answer=await phone.locator('[data-join-answer-code]').inputValue();await host.locator('[data-copy="manualAnswer"]').first().click();await host.locator('[data-host-answer-input]').fill(answer);await host.locator('[data-action="host-apply-answer"]').click();await phone.locator('#remoteNext').waitFor();await waitText(phone,'#remoteConnectionText','Connected');await host.locator('#pairDialog').waitFor({state:'hidden'});await phone.locator('#pairDialog').waitFor({state:'hidden'});await pass('real WebRTC manual offer/answer pairing; file load remains idle');
- await phone.locator('#remoteNext').click();await waitText(phone,'#remoteCommandStatus','Applied');assert.equal(await phone.locator('#remoteCurrent').textContent(),'2');assert.equal(await host.locator('#slideNumber').inputValue(),'2');await phone.locator('#remoteBlank').click();await waitText(phone,'#remoteCommandStatus','Applied');assert.equal(await host.locator('#blankOverlay').isVisible(),true);await phone.waitForTimeout(160);await phone.locator('#remoteBlank').click();await host.locator('#blankOverlay').waitFor({state:'hidden'});await pass('PC-rendered navigation and blackout confirmed on phone');
+ for(const [button,slide] of [['#remoteNext','2'],['#remotePrev','1'],['#remoteNext','2']]){
+   await phone.locator(button).click();
+   await waitText(phone,'#remoteCurrent',slide);
+   await waitText(phone,'#remoteCommandStatus','Applied');
+   assert.equal(await host.locator('#slideNumber').inputValue(),slide);
+   await phone.waitForTimeout(160); // Stay outside the repeated-command debounce.
+ }
+ await phone.locator('#remoteBlank').click();await waitText(phone,'#remoteCommandStatus','Applied');assert.equal(await host.locator('#blankOverlay').isVisible(),true);await phone.waitForTimeout(160);await phone.locator('#remoteBlank').click();await host.locator('#blankOverlay').waitFor({state:'hidden'});await pass('PC-rendered next, previous and blackout confirmed on phone');
  await phone.locator('#remoteMore').click();await phone.locator('#remoteTimerDuration').selectOption('custom');await phone.locator('#remoteTimerMinutes').fill('1');await phone.locator('#remoteTimerApply').click();await waitText(host,'#timerRemaining','01:00');await phone.locator('#remoteTimerStart').click();await waitText(host,'#timerStatus','Running');await waitText(phone,'#remoteTimerStatus','Running');await waitText(host,'#timerText','00:02');await phone.locator('#remoteTimerPause').click();await waitText(host,'#timerStatus','Paused');await waitText(phone,'#remoteTimerStatus','Paused');const paused=await phone.locator('#remoteTimer').textContent();await phone.locator('#remoteTimerDuration').selectOption('custom');await phone.locator('#remoteTimerMinutes').fill('17');await host.locator('#languageButton').click();await host.locator('#languageButton').click();await host.screenshot({path:path.join(out,'desktop-timer.png')});assert.equal(await phone.locator('#remoteTimerMinutes').inputValue(),'17');assert.equal(await phone.locator('#remoteTimer').textContent(),paused);await phone.locator('#remoteTimerStart').click();await waitText(host,'#timerStatus','Running');await pass('start/pause/resume synchronized; duration draft survives host state');
  for(const [width,height]of [[320,568],[393,852],[852,393]]){await phone.setViewportSize({width,height});for(const lang of ['en','ja']){if(await phone.locator('html').getAttribute('lang')!==lang)await phone.locator('#languageButton').click();await phone.locator('#remoteTimerApply').scrollIntoViewIfNeeded();assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await phone.screenshot({path:path.join(out,`phone-${width}-${lang}.png`)});assert.equal(await phone.locator('#remoteTimerMinutes').inputValue(),'17')}}await pass('JA/EN timer and command UI at 320 portrait, 393 portrait and 852 landscape');
  const scan=await pageIn({width:393,height:852});await scan.locator('#joinButton').click();await scan.locator('[data-scanner-panel="join"] video').waitFor({state:'visible'});await scan.waitForFunction(()=>document.querySelector('[data-scan-video="join"]').videoWidth>0);
@@ -93,8 +145,19 @@ async function pageIn(viewport){const c=await browser.newContext({viewport,local
    await scan.screenshot({path:path.join(out,'qr-320-ja.png')});
    await scan.evaluate(()=>document.querySelector('#languageButton').click());
  }await scan.waitForFunction(()=>{const g=document.querySelector('[data-scanner-panel="join"] .app-webrtc-scan-guide').getBoundingClientRect(),f=document.querySelector('[data-scanner-panel="join"] .app-webrtc-scan').getBoundingClientRect();return Math.abs(g.width-g.height)<.1&&g.width>0&&Math.abs(g.width-Math.floor(Math.min(f.width,f.height)*.76))<2});const m=await scan.locator('[data-scanner-panel="join"] .app-webrtc-scan-guide').evaluate(el=>{const r=el.getBoundingClientRect(),f=el.parentElement.getBoundingClientRect();return{width:r.width,height:r.height,centerX:(r.left+r.right)/2-(f.left+f.right)/2,centerY:(r.top+r.bottom)/2-(f.top+f.bottom)/2}});assert.ok(Math.abs(m.centerX)<2&&Math.abs(m.centerY)<2);geometry.push({viewport:[width,height],...m});await scan.screenshot({path:path.join(out,`qr-${width}.png`)})}await scan.locator('[data-action="join-stop-camera"]').click();await scan.locator('[data-scanner-panel="join"]').waitFor({state:'hidden'});await pass('actual fake-camera QR guide square, centered, contained and follows rotation');
+ const pastedCode=scan.locator('[data-join-offer-input]');
+ await scan.locator('[data-copy="manualOfferReceive"]').click();
+ await pastedCode.fill('invalid synthetic pairing code');
+ await scan.locator('[data-action="join-use-offer"]').click();
+ await waitText(scan,'[data-status-text="join"]','Could not read');
+ assert.equal(await pastedCode.inputValue(),'invalid synthetic pairing code');
+ await scan.locator('#closePairButton').click();
+ await scan.locator('#pairDialog').waitFor({state:'hidden'});
+ await scan.waitForFunction(()=>document.querySelector('[data-join-offer-input]').value==='');
+ assert.equal(await pastedCode.inputValue(),'');
+ await pass('manual pairing keeps invalid input for correction but clears it on close');
  await host.waitForFunction(()=>document.querySelector('#timerRemainingLabel').textContent==='Overtime',null,{timeout:75000});assert.equal(await host.locator('#timerStatus').textContent(),'Running');await phone.locator('#remoteMore').click();await phone.locator('#remoteNext').click();await waitText(phone,'#remoteCommandStatus',await phone.locator('html').getAttribute('lang')==='ja'?'反映済み':'Applied');assert.equal(await host.locator('#slideNumber').inputValue(),'3');await pass('real 1-minute expiry shows overtime without stopping slide navigation');
  await phone.locator('#remoteMore').click();await phone.locator('#remoteResetTimer').click();await waitText(host,'#timerStatus','Not started');await waitText(host,'#timerText','00:00');await host.locator('#fileInput').setInputFiles(pdf);await waitText(host,'#timerRemaining','01:00');await pass('phone reset and replacement deck reset elapsed while retaining applied duration');
- const compressed=await pageIn({width:1000,height:800});await compressed.goto(pathToFileURL(path.resolve('dist/index.self-extract.html')).href);await compressed.locator('#helpButton').waitFor();assert.ok((await compressed.locator('body').innerText()).includes('v'+JSON.parse(fs.readFileSync('app.config.json','utf8')).version));await pass('self-extract artifact boots v1.1.2');
+ const compressed=await pageIn({width:1000,height:800});await compressed.goto(pathToFileURL(path.resolve('dist/index.self-extract.html')).href);await compressed.locator('#helpButton').waitFor();assert.ok((await compressed.locator('body').innerText()).includes('v'+JSON.parse(fs.readFileSync('app.config.json','utf8')).version));await pass('self-extract artifact boots with the configured footer version');
  assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({passed:true,checks,geometry,errors,requests,warnings},null,2));await browser.close();
 })().catch(async e=>{console.error(e);for(const [i,p]of (browser?.contexts().flatMap(c=>c.pages())||[]).entries())await p.screenshot({path:path.join(out,`failure-${i}.png`)}).catch(()=>{});fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({passed:false,checks,errors,requests,warnings,error:String(e)},null,2));await browser?.close();process.exitCode=1});

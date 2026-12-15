@@ -120,7 +120,7 @@ await pairing.startJoin();
 2. Scan the host Offer.
 3. Validate and retain the Offer. **Do not create a PeerConnection yet.**
 4. Tell the user to prepare the reply scanner on the host.
-5. Once the host camera preview is visible, the user presses “create reply QR”.
+5. Once the host camera preview is visible, the user selects **Show reply QR**.
 6. Only now create the PeerConnection, Answer, and local ICE candidates.
 7. Show the completed Answer QR to the host camera.
 8. If ICE fails before the host applies the Answer, create a fresh PeerConnection and Answer QR automatically.

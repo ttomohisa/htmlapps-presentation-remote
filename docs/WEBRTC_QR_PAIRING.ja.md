@@ -124,7 +124,7 @@ await pairing.startJoin();
 2. ホストのOffer QRを読む。
 3. Offerを検証して保持する。**この時点ではPeerConnectionを作らない。**
 4. 画面で「ホスト側の返答QRスキャナーを先に開く」と案内する。
-5. ホストのカメラ映像が出た後、ユーザーが「返答QRを作る」を押す。
+5. ホストのカメラ映像が出た後、ユーザーが「返答QRを表示する」を押す。
 6. ここで初めてPeerConnectionを作成してAnswer/ICE収集を開始。
 7. 完成したAnswer QRをホストカメラへ見せる。
 8. Answer提示中に接続前ICEが `failed` になった場合、新しいPeerConnection + Answer QRへ自動更新する。

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
+import assert from 'node:assert/strict';
 
 const html = fs.readFileSync('src/index.template.html', 'utf8');
 const match = html.match(/function scheduleRemotePreviewRequest\(force=false\)\{[^\n]+\}/);
@@ -36,6 +37,27 @@ function makeContext({ withChannel = false } = {}) {
   vm.createContext(context);
   vm.runInContext(`${source}; this.run=scheduleRemotePreviewRequest;`, context);
   return { context, state, sent, timerCalls, advance(ms) { now += ms; } };
+}
+
+// Progress text must identify each stage in both languages, never a raw translation key.
+{
+  const { context, state } = makeContext();
+  const start = html.indexOf('const T={');
+  const end = html.indexOf('const $=', start);
+  const functions = html.split('\n').filter(line => /^function (tr|previewPlaceholderText)\(/.test(line));
+  vm.runInContext([html.slice(start, end), ...functions].join('\n'), context);
+  for (const lang of ['en', 'ja']) {
+    state.lang = lang;
+    const labels = ['requesting', 'generating', 'receiving', 'slow'].map(stage => {
+      state.remoteUi.previewStatus.set(0, stage);
+      return context.previewPlaceholderText(0);
+    });
+    assert.equal(new Set(labels).size, 4, 'Show distinct preview progress states in ' + lang);
+    for (const text of labels) {
+      assert.doesNotMatch(text, /^preview[A-Z]/);
+      assert.match(text, lang === 'ja' ? /[ぁ-ヿ一-鿿]/ : /[a-z]+ [a-z]+/i);
+    }
+  }
 }
 
 // Global role must not gate requests. This reproduces the timing race where the

@@ -17,7 +17,10 @@ const ci=readFileSync('.github/workflows/build-standalone.yml','utf8');
 assert.match(version,/^\d+\.\d+\.\d+$/);
 assert.ok(spec.includes(`- Version: \`${version}\``));
 assert.ok(source.includes(`id="versionBadge">${tag}</span>`));
-assert.ok(changeLog.startsWith(`# Changelog\n\n## ${version} - `));
+const headings=[...changeLog.matchAll(/^## (.+)$/gm)].map(m=>m[1]);
+assert.ok(changeLog.startsWith('# Changelog\n\n## '));
+if(headings[0]==='Unreleased')headings.shift();
+assert.ok(headings[0]?.startsWith(`${version} - `),'first versioned changelog entry matches the current release');
 assert.ok(en.includes(`Current release: **${tag}**`));
 assert.ok(ja.includes(`現在のリリース：**${tag}**`));
 assert.ok(notes.includes(`Presentation Remote ${tag}`));
@@ -42,7 +45,7 @@ assert.ok(packager.includes('"htmlapps-presentation-remote-v$version.zip"'));
 assert.ok(ci.includes('scripts/package-release.ps1'));
 assert.ok(ci.includes('scripts/verify-release-state.ps1'));
 assert.ok(!workflow.includes('v1.1.2'));
-for(const required of ['スライドをスマホで操作','パソコンでPPTX / PDFを開き','Nearby devices','付近のデバイス']) {
-  assert.ok(source.includes(required),'Missing introduction or permission detail: '+required);
+for(const required of ['Nearby devices','付近のデバイス']) {
+  assert.ok(source.includes(required),'Missing permission detail: '+required);
 }
 console.log('Version-independent release metadata and workflow checks passed.');

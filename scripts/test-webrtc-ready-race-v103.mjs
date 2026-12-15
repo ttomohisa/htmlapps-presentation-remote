@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 import fs from 'node:fs';
 
 const html=fs.readFileSync('src/index.template.html','utf8');
@@ -22,7 +23,20 @@ must(recovered.includes("state.remote.connected=true"),'transport is marked conn
 must(recovered.includes("if($('#pairDialog').open)setTimeout"),'pairing dialog closes only from recovered transport path');
 must(recovered.indexOf('state.remote.connected=true') < recovered.indexOf("if($('#pairDialog').open)setTimeout"),'connected flag is set before closing pairing dialog');
 
-has("$('#pairDialog').addEventListener('close',()=>{if(!state.remote.connected)state.pairing?.close()})",'dialog close cleanup remains guarded by application readiness');
+const closeStart=html.indexOf("$('#pairDialog').addEventListener('close'");
+const closeEnd=html.indexOf("$('#languageButton').addEventListener",closeStart);
+must(closeStart>=0 && closeEnd>closeStart,'pairing close listener is present');
+let closeHandler,closed=0;
+const state={remote:{connected:false},pairing:{close(){closed++}}};
+vm.runInNewContext(html.slice(closeStart,closeEnd),{state,$:()=>({addEventListener(type,fn){if(type==='close')closeHandler=fn}})});
+closeHandler({currentTarget:{open:true}});
+must(closed===0,'a queued close event must not reset reopened pairing');
+state.remote.connected=true;
+closeHandler({currentTarget:{open:false}});
+must(closed===0,'dialog close must preserve a live connection');
+state.remote.connected=false;
+closeHandler({currentTarget:{open:false}});
+must(closed===1,'dialog close resets an unconnected session');
 
 
 has("function previewTransportChannel(){const dedicated=state.channels.preview;if(dedicated?.readyState==='open')return dedicated;return null}",'preview transport remains isolated to dedicated preview channel');

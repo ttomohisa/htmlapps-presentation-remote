@@ -191,6 +191,18 @@ if (-not $OutputPathWasSpecified) {
 }
 if (-not $dependencyConfig.dependencies) { $dependencies = @() } else { $dependencies = @($dependencyConfig.dependencies) }
 
+# Include the notices from the same local packages as the runtime assets.
+# Use the application MIT grant for qrcode-generator: its archive has only
+# a copyright, MIT reference and trademark notice at the top of qrcode.js.
+function Read-Notice([string]$Base, [string]$Name) {
+  $text = [System.IO.File]::ReadAllText((Get-RelativeAssetPath $Base $Name), [System.Text.Encoding]::UTF8)
+  if ([string]::IsNullOrWhiteSpace($text)) { throw "Empty license notice: $Name" }
+  return $text.Trim()
+}
+
+$appLicense = Read-Notice $Root "LICENSE"
+$notices = @()
+
 $ids = @{}
 $assetBundle = [ordered]@{ schemaVersion = 2; dependencies = [ordered]@{} }
 $manifestDependencies = @()
@@ -201,6 +213,37 @@ foreach ($dependency in $dependencies) {
   $ids[$id] = $true
 
   $package = Get-NpmPackage ([string]$dependency.package) ([string]$dependency.version)
+  switch ($id) {
+    "qrcode-generator" {
+      $source = Read-Notice $package.Root "qrcode.js"
+      $header = [regex]::Match($source, '(?s)\A//-+\s*(.*?)//-+').Groups[1].Value
+      $copyright = [regex]::Match($header, 'Copyright \(c\)[^\r\n]+').Value
+      if (-not $copyright -or $header -notmatch 'MIT license') { throw "Missing QR Code Generator notice" }
+      $notices += ($header -replace '(?m)^// ?', '').Trim()
+      $notices += $appLicense -replace 'Copyright \(c\)[^\r\n]+', $copyright
+    }
+    "pptx-svg" {
+      $notices += "pptx-svg"
+      $notices += Read-Notice $package.Root "LICENSE"
+    }
+    "pptx-renderer" {
+      $browser = Read-Notice $package.Root "dist/aiden0z-pptx-renderer.browser.es.js"
+      foreach ($notice in [regex]::Matches($browser, '(?s)/\*!(.*?)\*/')) {
+        $notices += $notice.Groups[1].Value.Trim()
+      }
+      $notices += "Apache ECharts (Apache-2.0); mtx-decompressor 1.4.2 (MPL-2.0): https://github.com/ChristopherVR/mtx-decompressor/tree/v1.4.2"
+      # One copy of the shared Apache terms also covers jsQR and PDF.js.
+      $notices += "jsQR / @aiden0z/pptx-renderer / PDF.js / Apache ECharts"
+      $notices += Read-Notice $package.Root "LICENSE"
+    }
+    "pdfjs-dist" {
+      foreach ($path in @("cmaps/LICENSE", "standard_fonts/LICENSE_FOXIT", "standard_fonts/LICENSE_LIBERATION")) {
+        $notices += "PDF.js - $path"
+        $notices += Read-Notice $package.Root $path
+      }
+    }
+  }
+
   $dependencyAssets = [ordered]@{}
   $manifestAssets = @()
   $assetKeys = @{}
@@ -316,8 +359,10 @@ $manifest = [ordered]@{
     name = [string]$appConfig.name
     slug = [string]$appConfig.slug
     version = [string]$appConfig.version
+    licenseText = $appLicense
   }
   dependencies = $manifestDependencies
+  thirdPartyNotices = $notices -join "`n`n"
 }
 
 Write-Step "Generating standalone HTML"
