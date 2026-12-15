@@ -81,8 +81,9 @@ test('actual Help handlers support repeated open, Close and backdrop dismissal',
 test('Help gives beginners a complete five-step pairing flow without dismissal instructions',()=>{
  const begin=source.indexOf('const T={'),end=source.indexOf('const $=',begin);
  const translations=vm.runInNewContext(source.slice(begin,end)+'\nT');
- const dialogStart=source.indexOf('<dialog id="helpDialog">');
- const section=source.slice(dialogStart,source.indexOf('</dialog>',dialogStart)+9);
+ const section=source.match(/<dialog\b[^>]*id="helpDialog"[^>]*>[\s\S]*?<\/dialog>/)?.[0]||'';
+ assert.match(section,/aria-labelledby="helpTitle"/);
+ assert.match(section,/<h2\b[^>]*id="helpTitle"/);
  const stepTitles=[...section.matchAll(/data-i18n="helpStep(\d)Title"/g)].map(match=>Number(match[1]));
  assert.deepEqual(stepTitles,[1,2,3,4,5]);
  assert.equal((section.match(/class="help-more"/g)||[]).length,2,'optional details stay collapsed initially');

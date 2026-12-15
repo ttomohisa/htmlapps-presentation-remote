@@ -82,8 +82,22 @@ for(const lang of ['en','ja']){
   const h=harness(lang),help=h.copy('helpPrivacyBody');
   assert.equal(h.copy('privacyBadge'),undefined,'redundant privacy badge is not part of the landing screen');
   assert.match(help,/WebRTC/);assert.match(help,/STUN/);assert.match(help,/TURN/);
-  if(presentation){assert.match(help,lang==='ja'?/低解像度プレビュー/:/low-resolution current\/next slide previews/);assert.match(help,lang==='ja'?/発表者ノート/:/speaker notes/);assert.match(help,lang==='ja'?/操作情報/:/control data/)}
+  if(presentation){assert.match(help,lang==='ja'?/ファイル名/:/file name/i);assert.match(help,lang==='ja'?/低解像度プレビュー/:/low-resolution current\/next slide previews/);assert.match(help,lang==='ja'?/発表者ノート/:/speaker notes/);assert.match(help,lang==='ja'?/操作情報/:/control data/)}
   else assert.match(help,lang==='ja'?/接続相手へ直接/:/directly to the peer/);
  });
 }
-test('header version tracks the configured app version',()=>assert.ok(source.includes(`id="versionBadge">v${app.version}</span>`)));
+test('the localized app title is a heading and the version moves to the footer',()=>{
+ const header=source.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0]||'';
+ const footer=source.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0]||'';
+ assert.match(header,/<h1\b[^>]*>[\s\S]*?id="brandName"/);
+ assert.doesNotMatch(header,/versionBadge|version-badge|v\d+\.\d+\.\d+/);
+ assert.ok(footer.includes(`id="versionBadge">v${app.version}</span>`));
+ for(const lang of ['ja','en']){
+  const h=harness(lang);
+  assert.equal(h.$('#brandName').textContent,lang==='ja'?app.nameJa:app.name);
+  const lead=h.copy('lead');
+  assert.match(lead,/PowerPoint/);assert.match(lead,/PDF/);
+  assert.match(h.copy('chooseFile'),/PPTX.*PDF/);
+  assert.match(lead,lang==='ja'?/スマホ/:/phone/i);
+ }
+});

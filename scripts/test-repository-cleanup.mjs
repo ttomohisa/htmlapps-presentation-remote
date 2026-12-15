@@ -18,6 +18,20 @@ must(source.includes("installMapCompatibility();\n if(state.pdfLib)return state.
 must(built.includes("function installMapCompatibility()"),'generated readable HTML carries PDF compatibility shim');
 must(built.includes("function refreshLoadedDocumentText()"),'generated readable HTML carries language refresh fix');
 
+// The checked-in standalone file is an entry point too. A successful dist build
+// must not mask stale source, version, or license text in that copy.
+const embedded={};
+const template=built.replace(/^  const (APP_CONFIG|BUILD_MANIFEST|assetBundle) = (.+);$/gm,(_,key,json)=>{
+  if(key!=='assetBundle')embedded[key]=JSON.parse(json);
+  return `  const ${key} = __${key==='assetBundle'?'EMBEDDED_ASSET_BUNDLE':key}_JSON__;`;
+});
+must(template===source,'regenerate presentation-remote.html from the current template');
+must(embedded.APP_CONFIG.version===app.version&&embedded.BUILD_MANIFEST.app.version===app.version,'standalone version matches app.config.json');
+must(embedded.BUILD_MANIFEST.app.licenseText.trim()===read('LICENSE').trim(),'standalone includes the app license');
+for(const notice of ['Kazuhiko Arase','Apache License','t-ujiie-g','Adobe Systems','PDFium Authors','LIBERATION FONT SOFTWARE']){
+  must(embedded.BUILD_MANIFEST.thirdPartyNotices.includes(notice),'standalone includes license notice: '+notice);
+}
+
 for(const img of ['assets/screenshot.png','assets/screenshot-en.png','assets/screenshot-mobile.png','assets/screenshot-mobile-en.png'])must(fs.statSync(path.join(root,img)).size>20_000,`${img} refreshed`);
 
 console.log('Repository branding / PDF compatibility / language refresh checks passed.');

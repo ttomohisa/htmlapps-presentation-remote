@@ -8,7 +8,7 @@ The core product promise is:
 
 > Open the deck. Pair the phone. Present without uploading the file.
 
-The application is local-first and account-free. The selected deck stays on the presenting computer. The deck file itself is not sent to the paired phone. The phone receives control/pointer state and, while Presenter View is enabled, low-resolution current/next slide previews plus speaker notes over direct WebRTC DataChannels.
+The application is account-free. The original file stays on the computer. A trusted paired phone receives presentation state, including the file name, and can control the presentation. Presenter View also requests current/next slide previews and PowerPoint speaker notes. See sections 10 and 15 for the data boundary.
 
 ## 2. Release target
 
@@ -28,15 +28,15 @@ The application is local-first and account-free. The selected deck stays on the 
 4. Review slides with the thumbnail rail and keyboard controls.
 5. Press `スマホを接続 / Connect phone`.
 6. The app starts the canonical serverless QR WebRTC host flow.
-7. On the phone, open the same tool, choose `スマホで操作 / Use as remote`, and scan the host connection QR.
-8. Complete the Answer QR handoff.
+7. On the phone, open the same tool, choose `スマホで操作 / Use as phone remote`, and scan the host connection QR.
+8. On the computer, select `スマホの返答QRを読み取る / Scan phone reply QR`. Wait for the camera preview, then select `返答QRを表示する / Show reply QR` on the phone and scan the phone screen with the computer. If cameras are unavailable, exchange the connection and reply codes manually in the same order.
 9. Use Presenter View on the phone to see the current slide, the next slide and collapsible speaker notes while keeping next/previous, blank screen, direct slide selection, timer state, and touch or motion pointer controls available.
 10. Press `プレゼン開始 / Start presentation` on the computer to enter fullscreen; fullscreen must originate from the computer's user gesture.
 
 ### Smartphone / joining device
 
 1. Open the same HTML / hosted tool.
-2. Choose `スマホで操作 / Use as remote`.
+2. Choose `スマホで操作 / Use as phone remote`.
 3. The canonical QR pairing UI starts the joining-device scanner.
 4. After connection, the pairing UI collapses and Presenter View is shown by default.
 5. The current slide is shown larger, the next slide smaller, and speaker notes are collapsible. Presenter View can be disabled from **More** to return to the simple remote.
@@ -184,7 +184,7 @@ Reuse `components/webrtc-qr-pairing.html` and its dependency configuration.
 
 - Fully serverless manual QR signaling.
 - `iceServers: []`.
-- No STUN, TURN, WebSocket or signaling API.
+- No configured STUN or TURN servers, WebSocket or signaling API in the distributed app.
 - Same-LAN direct connectivity is expected.
 - Three DataChannels:
   - `presentation-control`: `{ ordered: true }` for reliable state, commands and heartbeat messages
@@ -195,10 +195,10 @@ Reuse `components/webrtc-qr-pairing.html` and its dependency configuration.
 
 Pairing/privacy wording must be precise:
 
-- The presentation file stays on the host computer.
-- Control/state and pointer messages are sent directly to the paired browser over WebRTC.
-- While Presenter View is enabled, only the requested current/next low-resolution previews and speaker notes are additionally sent to the paired browser.
-- No cloud/signaling server is used by the production app.
+- Pair privately before projecting or sharing the screen. QR and manual codes can contain network details. Only pair with trusted devices. The original presentation file stays on the host computer.
+- Control, pointer, timer and presentation state messages, including the file name, type, slide position and count, cross devices directly over WebRTC.
+- With Presenter View enabled (the initial default), the paired browser additionally requests low-resolution current/next previews and current PowerPoint speaker notes. Collapsing the notes panel does not prevent transfer. Turning off Presenter View stops new requests on that phone; it is not host-side access control.
+- Hosting the initial page is separate from pairing. Production pairing uses no signaling server.
 
 ## 11. State protocol
 
@@ -279,14 +279,16 @@ Remote phase:
 
 Desktop presenter layout:
 
-- Header uses single-HTML template styling.
+- The header shows the localized app title, target language and a separate **?** Help button, not the version. Keep both controls available at narrow widths.
+- The initial view has one short introduction, without a duplicate hero heading or standalone privacy badge. Hide the introduction once a deck opens. Offer desktop file selection and drag/drop.
+- The desktop footer shows the app version, MIT License and a link to the source repository.
 - After file load: left thumbnail rail, central slide stage, right compact control/status column.
 - The right column must remain compact and should not stretch to the entire document height.
 - Connection and presentation actions remain visible near the stage.
 
 Smartphone layout:
 
-- Do not stack the desktop presenter UI into one long page.
+- Keep the phone remote action and file picker accessible without desktop drag instructions. Hide only the informational footer at phone sizes.
 - If used as remote, show the remote surface as the primary page and hide presenter-only sections.
 - Presenter View is enabled by default: current slide larger, next slide smaller, speaker notes collapsible.
 - **Next** remains the dominant target and **Previous** remains available but smaller. Presenter information must not displace these primary controls.
@@ -300,13 +302,14 @@ Help dialog:
 
 - The native Help modal has a viewport-bounded height with dynamic viewport and safe-area support. Its heading and Close button remain visible while only the Help body scrolls.
 - The document root and body do not scroll while any native modal is open. Dismissal removes that CSS-only lock without changing page scroll position or dialog handlers.
+- Keep the original-file boundary and direct WebRTC disclosure in Help. End with localized **アプリ情報 / About this app** (round information icon), the configured version, MIT license and actual UTC build time from `BUILD_MANIFEST.generatedAtUtc`. Keep the app license and third-party notices readable offline in both standalone variants.
 - Close, Escape and backdrop dismissal remain available. The closed Help dialog stays hidden, and pairing, slide-jump and development dialogs keep their existing layouts and behavior.
 - Verify Japanese and English at desktop, narrow-phone and short 393×252 viewports: read the final Help item, keep Close visible, reject outside scroll movement, then dismiss and reopen; normal page scrolling must resume after dismissal.
 
 ## 14. Accessibility
 
 - All controls have accessible names.
-- The header language button shows the target language as `EN` / `JA`, with its accessible name and tooltip localized to the current UI language. Help and Close also have localized names/tooltips. The no-deck-upload badge and direct control/preview/speaker-note transfer disclosure remain unchanged.
+- The header language button shows the target language as `EN` / `JA`, with its accessible name and tooltip localized to the current UI language. Help and Close also have localized names/tooltips.
 - Visible keyboard focus.
 - Dialog focus is restored when closed.
 - Status changes use polite live regions.
@@ -332,14 +335,14 @@ Production standalone HTML keeps `connect-src 'none'`. PDF.js runs entirely from
 
 The development server is a deliberate exception: while serving `dist/index.html`, it rewrites only the development response to `connect-src 'self'` so the browser can exchange WebRTC Offer/Answer JSON with the development signaling endpoint. The PC uses loopback HTTP; the phone opens the same development app through a temporary trusted HTTPS Quick Tunnel so camera APIs remain available. Production HTML remains unchanged.
 
-WebRTC peer-to-peer DataChannels are the only intentional cross-device data path after pairing. The source PPTX/PDF file remains on the presenter computer; the paired phone receives control/pointer state and, only while Presenter View is enabled, low-resolution current/next previews and speaker notes.
+WebRTC peer-to-peer DataChannels are the only intentional cross-device data path after pairing. The file itself stays on the computer, but the phone receives its name and the state, previews and notes described in section 10. Do not treat CSP or the phone’s Presenter View preference as a guarantee that slide content stays on one device.
 
 ## 16. Persistence
 
 Persist only lightweight preferences:
 
 - Language
-- Presenter View enabled/disabled state
+- Presenter View enabled/disabled state and note text size
 - Existing remote vibration/motion-pointer preferences
 
 Do not persist:
@@ -481,14 +484,13 @@ Hide only the informational footer at the existing smartphone layout query `(max
 
 - Control protocol v4 is extended additively with state capabilities `features.commandResults: 1` and `features.timer: 1`. Legacy navigation remains available; a legacy host cannot confirm completion or expose the new timer controls.
 - Each supported command includes client session, sequence, host session and deck revision. The host deduplicates the last 64 session/sequence results and replies with `command-result` only after processing/rendering completes. Rejected, failed or superseded operations never report applied. This confirms application processing, not a physical monitor or projector.
-- The phone shows Sending / Applied on PC / Could not confirm reflection for the latest operation. A 10-second timeout, send failure, disconnect, host/deck change or negative result is unconfirmed. Late/foreign results are ignored. There is no automatic command resend; an uncertain operation may still have been applied. Immediate button/haptic feedback means sent, not applied.
+- The phone shows Sending / Applied on PC / Could not confirm for the latest operation. A 10-second timeout, send failure, disconnect, host/deck change or negative result is unconfirmed. Late/foreign results are ignored. There is no automatic command resend; an uncertain operation may still have been applied. Immediate button/haptic feedback means sent, not applied.
 - The PC timer owns idle/running/paused state, accumulated monotonic elapsed time and duration. Start talk, Pause, Resume and Reset are independent of fullscreen. Opening/replacing a deck resets elapsed/state to idle and retains duration. Reloading does not persist timer state.
 - Duration is unlimited (0), preset 5/10/15/20/30/60 minutes, or a validated whole custom 1–180 minutes. Apply commits the edit. Phone drafts survive periodic state updates and unrelated/older command results. Elapsed, remaining and overtime are visible; zero never stops slides. Phone elapsed extrapolates only running snapshots and resynchronizes from PC state.
 - Timer controls are available on PC and phone More. Unsupported/disconnected phone controls are disabled. Status is conveyed in words, not color alone; second-by-second clock changes are not live-region announcements.
 - Only the QR scanner guide changes geometry: centered equal width/height at 76% of the smaller displayed frame dimension, including rotation/resize. Camera stream, object-fit and full-video decoder input are unchanged. Resize observation is cleaned up on scanner stop.
 
-## UI symbol consistency (v1.1.1)
+## Responsive shell acceptance
 
-- Shorten the existing shield badge to 資料のアップロードなし without changing the English no-deck-upload wording or direct WebRTC disclosure.
-
-- Keep the complete current header version visible at 320px, 360px and 390px; only the app title may truncate, never the version or header controls.
+- At 320px, 360px and 390px in both languages, the language and Help controls must remain fully visible without horizontal scrolling. The header has no version or shield badge.
+- Check the app information and license disclosures with both standalone variants, including a short landscape viewport. The desktop footer may repeat the version; the phone remote controls must remain reachable when that footer is hidden.

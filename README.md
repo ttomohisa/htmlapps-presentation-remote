@@ -4,199 +4,93 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Single HTML](https://img.shields.io/badge/distribution-single%20HTML-0ea5e9)](https://ttomohisa.github.io/htmlapps-presentation-remote/)
 
-[日本語版 README](README.ja.md)
+Use your phone to control PowerPoint (.pptx) or PDF slides on your computer.
 
-Current release: **v1.1.3**. See [CHANGELOG.md](CHANGELOG.md) for release changes.
+[Open in your browser](https://ttomohisa.github.io/htmlapps-presentation-remote/) · [Download](https://github.com/ttomohisa/htmlapps-presentation-remote/releases/latest) · [日本語版 README](README.ja.md)
 
-A browser-based presentation tool that opens a local PPTX or PDF on your computer and lets you control it from a phone over direct WebRTC. The source presentation is not uploaded to a server.
+![A PowerPoint presentation with thumbnails on the left, the current slide in the center, and presentation controls and a timer on the right.](assets/screenshot-en.png)
 
-## 🚀 Live demo
+[See the start screen on a phone](assets/screenshot-mobile-en.png)
 
-### [Open Presentation Remote on GitHub Pages](https://ttomohisa.github.io/htmlapps-presentation-remote/)
-
-GitHub Pages delivers the initial HTML. After it loads, PPTX/PDF parsing and presentation rendering run in the presenting computer's browser. The phone connects directly to the computer with WebRTC and receives only presentation controls/state plus the low-resolution current/next slide previews and speaker notes used by Presenter View.
-
-[![Presentation Remote screenshot](assets/screenshot-en.png)](https://ttomohisa.github.io/htmlapps-presentation-remote/)
+Current release: **v1.1.3**. The [changelog](CHANGELOG.md) lists work in progress under Unreleased.
 
 ## Features
 
-- **Present local PPTX and PDF files** — Open a presentation up to 150 MB without sending the source file to an upload or conversion service.
-- **Use your phone as a remote** — Pair two browsers with QR codes and control Previous / Next, black screen, pointer, timer, and direct slide navigation.
-- **Presenter View on the phone** — See the current slide, next slide, and PowerPoint speaker notes while keeping the main controls easy to reach.
-- **PowerPoint-oriented rendering** — Use `@aiden0z/pptx-renderer` as the primary PPTX renderer, with a compatibility fallback for decks the primary path cannot open.
-- **PowerPoint text-color compatibility** — Preserve explicit paragraph/run colors when a shape-level theme `fontRef` would otherwise override them in the pinned renderer.
-- **PowerPoint chart compatibility** — Stage high-fidelity slides in the document before renderer readiness so embedded charts can initialize in the main view and thumbnails.
-- **Built for live presentation use** — Includes reconnect guidance, Screen Wake Lock when available, touch/motion pointer modes, swipe navigation, and command feedback.
-- **Understand direct-connection failures** — When pairing fails, candidate-pair attempts and connectivity-check counters help distinguish client isolation, VPN/firewall blocking, and other reachability problems.
-- **Single-HTML distribution** — Runtime libraries are embedded at build time. No runtime CDN, analytics, telemetry, signaling server, STUN, or TURN is required.
+- Change slides, jump to a slide number, blank the screen, or move a pointer with your finger. On supported phones, tilt the phone to move the pointer.
+- **Presenter View** shows the current and next slides on your phone. You can expand PowerPoint speaker notes and adjust the text size (11–19 px).
+- Check elapsed time, time remaining and overtime on either device. You can also present from the computer alone.
 
-## Quick start
+## How to use
 
-### Use the web demo
+Open the same version on both devices. Connect them to the same Wi-Fi or another network that allows direct communication. **QR and pairing codes can contain network details. Pair only with a trusted device, before projecting or sharing your screen.**
 
-Open [Presentation Remote](https://ttomohisa.github.io/htmlapps-presentation-remote/) on the presenting computer. No installation or account is required.
+1. **Computer:** Choose or drop your file. Open **Compatibility check** under the slide and select a flagged slide number to review it.
+2. **Computer:** Select **Connect phone** to display the connection QR code.
+3. **Phone:** Choose **Use as phone remote**. Scan the computer's QR code with the in-app camera. If the code spans several frames, keep the camera in place while they cycle.
+4. **Computer:** Select **Scan phone reply QR**. Once the camera preview appears, select **Show reply QR** on the **phone** and hold the phone screen up to the computer's camera.
+5. Once connected, select **Start presentation** on the **computer** for fullscreen. Select **Start talk** separately to start the timer.
 
-For phone control, open the same app on the phone and follow the QR pairing flow described below. Both devices normally need to be on the same Wi-Fi / LAN because pairing does not use STUN, TURN, or a signaling server.
+**No camera?** Use the manual fields instead. Paste the computer's connection code into the phone, select **Use connection info**, then **Show reply QR** to generate the reply code. Paste the phone's reply code into the computer and select **Apply reply**. Transfer both codes privately.
 
-### Build a standalone HTML file
+### During a talk
 
-1. Download or clone this repository on Windows 10 / 11.
-2. Run `build-standalone.bat`.
-3. The first build downloads the exact dependency versions pinned in `dependencies.json`.
-4. Open the generated `dist/index.html`.
+- **Phone:** Tap **Next** or **Previous**, swipe horizontally, or tap the slide number to jump. **More** lets you turn off swipe navigation until the next page load.
+- **Pointer:** In motion mode, calibrate the pointer before moving it. Freeze and resume it as needed. You can adjust sensitivity, dead zone and stabilization.
+- **Command feedback:** **Applied on PC** means the computer finished processing the command. If the connection drops or no confirmation arrives within 10 seconds, you'll see **Could not confirm**. The app won't resend automatically. Check the computer before trying again: the command may already have taken effect.
+- **Timer:** Set a time limit on the computer or under **More** on the phone, then select **Apply**. Choose **No limit**, a preset, or a whole number from 1 to 180 minutes. You can pause, resume or reset the timer. Slides don't stop at zero. Changing decks resets elapsed time but keeps the time limit.
+- **Computer shortcuts:** Right, Down, Page Down or Space advances. Left, Up or Page Up goes back. Home and End jump to the first and last slides. B toggles a blank screen, F toggles fullscreen and Esc exits fullscreen. Shortcuts pause while a dialog or interactive control is in use.
+- **Finish:** Choose **More → Back to pairing** on the phone to disconnect. Reloading the computer's page clears the deck, connection and timer settings.
 
-The build uses Windows PowerShell and the built-in `tar.exe`. Node.js and Python are not required for the standard build.
+### Troubleshooting
 
-## Usage
-
-1. Open the app on the presenting computer and choose a PPTX or PDF file.
-2. Use the slide list to confirm the deck, then choose **Start presentation** when you are ready to enter fullscreen.
-3. To connect a phone, choose **Connect phone** on the computer.
-4. On the phone, open the app and choose **Use as remote**, then scan the connection QR shown by the computer.
-5. On the computer, select **Scan phone reply QR** to open its camera. Once ready, select **Show reply QR** on the phone and scan it with the computer to finish pairing.
-6. Use the large **Next** button, **Previous**, or a horizontal swipe to move through the presentation. Turn off **Swipe navigation** under **More** to use buttons without accidental swipe navigation. Presenter View shows the current/next slide and speaker notes.
-7. Tap the slide counter to jump directly to another slide. Use **More** for Presenter View, vibration feedback, timer, and reconnect/disconnect actions.
-   Swipe navigation starts on when the page loads. Its choice stays through reconnection, language changes and deck replacement, and resets to on after reloading. It is not saved or sent to the paired computer.
-
-### Confirmed controls and presentation timer (v1.1.0)
-
-- The phone shows **Sending**, then **Applied on PC** only after PC processing/rendering completes. **Could not confirm reflection** means no matching success was received within 10 seconds, the connection changed, or the operation failed. It is not proof that nothing happened. Check the PC before repeating; commands are never automatically resent. Use the latest version on both devices.
-- **Start presentation** enters fullscreen only. Use **Start talk** to begin timing, then **Pause**, **Resume** or **Reset**. The phone has these controls under **More**.
-- Choose unlimited, a preset, or a custom whole 1–180 minutes, then **Apply**. The PC synchronizes elapsed/remaining/overtime to the phone. Reaching zero does not stop slides. A deck change resets elapsed time while retaining the duration; a page reload resets timer state.
-- The camera's white QR guide stays centered and square in portrait and landscape; it does not crop the decoder input or distort the video.
-
-### Connection troubleshooting
-
-If pairing fails, check that both devices use the same Wi-Fi and that a VPN, guest network, firewall or client isolation is not blocking local traffic. **In Chrome on Android 17**, also check **Settings → Apps → Chrome → Permissions → Nearby devices** and allow access if necessary. This is a troubleshooting step, not a requirement for every Android 17 device. Labels vary by device and browser version.
-
-Use **Technical connection details** in the pairing screen to expand the diagnostics when needed.
-
-### Help
-
-Open **How to use & notes** from the header. Close it with **Close**, **Esc**, or a click outside the dialog to return to the page.
-
-### Presenter View
-
-Presenter View is enabled by default on the phone.
-
-- The current slide is shown larger than the next slide.
-- If a preview or notes fail, use **Retry previews / notes**. Successful content is kept; retry waits for pending transfers and an active connection.
-- PowerPoint speaker notes can be expanded or collapsed.
-- Note text size can be adjusted from 11–19 px and is remembered on that phone.
-- Long notes scroll inside the note area instead of pushing the main controls off-screen.
-- PPTX previews use the same primary rendering path as the computer whenever possible so colors, text, shapes, and backgrounds remain consistent.
-- PDF files do not contain PowerPoint speaker notes; the app states this explicitly.
-
-Presenter View can be disabled from **More** to return to the simpler remote layout.
-
-### Pointer controls
-
-The phone can control a presentation pointer in two ways:
-
-- **Touch** — Move the pointer directly with your finger.
-- **Motion** — Use Device Orientation when the browser and operating system allow sensor access.
-
-Motion mode includes calibration, Freeze / Resume, sensitivity, dead zone, and stabilization controls. Sensor availability and permission behavior vary by browser and OS.
-
-### Keyboard shortcuts on the presenting computer
-
-| Shortcut | Action |
-| --- | --- |
-| `→` / `↓` / `PageDown` / `Space` | Next slide |
-| `←` / `↑` / `PageUp` | Previous slide |
-| `Home` | First slide |
-| `End` | Last slide |
-| `B` | Toggle black screen |
-| `F` | Toggle fullscreen |
-
-Browsers require fullscreen to be started by a user action on the presenting computer.
-
-## Browser support
-
-- Chrome and Edge are the primary supported browsers.
-- Safari can use the core remote features where the required WebRTC APIs are available; Screen Wake Lock and motion-sensor behavior depend on the OS/browser version.
-- Firefox may support the basic presentation flow, but it is not a primary release-test target.
-- Motion pointer requires Device Orientation support and a secure context such as HTTPS.
-- Fullscreen always requires a user action on the presenting computer.
-
-## Publish with GitHub Pages
-
-The repository includes a workflow that builds the embedded standalone HTML and deploys `dist/` to GitHub Pages.
-
-1. Push the repository to GitHub as `htmlapps-presentation-remote`.
-2. Open **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
-3. Push to `main`, or manually run **Deploy standalone app to GitHub Pages** from the Actions tab.
-4. After a successful deployment, the app is available at `https://ttomohisa.github.io/htmlapps-presentation-remote/`.
-
-Each build runs `scripts/check-repository.ps1`, rebuilds the single HTML from pinned dependencies, verifies the repository/standalone contracts, and then publishes the result.
-
-## Development and build layout
-
-Run `node scripts/test-all.mjs` for all regression suites (Node.js 18 or newer). Run `scripts/check-repository.ps1` separately for the full dependency build and both standalone variants; that PowerShell check does not execute the Node tests.
-
-Direct slide entry accepts whole numbers within the deck range. The phone keeps an edited jump number during host state refreshes. Presentation keyboard shortcuts pause while a dialog or interactive control is in use.
-
-```text
-.
-├─ src/index.template.html          # Application template
-├─ components/                      # Shared UI / WebRTC components
-├─ dependencies.json                # Pinned runtime dependencies and embedded assets
-├─ app.config.json                  # App metadata and build settings
-├─ build-standalone.bat             # Windows build entry point
-├─ build-standalone.ps1             # Standalone HTML builder
-├─ scripts/check-repository.ps1     # Repository + build verification
-├─ dist/index.html                  # Generated standalone app
-└─ .github/workflows/
-   ├─ build-standalone.yml          # Pull request build validation
-   └─ deploy-pages.yml              # Automatic Pages deployment from main
-```
-
-### Update dependencies
-
-Edit the exact versions and asset paths in `dependencies.json`, then rebuild.
-
-To discard the local package cache and download the pinned packages again:
-
-```powershell
-./build-standalone.ps1 -ForceDownload
-```
-
-The build process:
-
-- Downloads the pinned npm package versions when they are not already cached.
-- Embeds the required JavaScript, WebAssembly, PDF.js worker, CMaps, and standard-font assets into the generated HTML.
-- Gzip-compresses configured embedded assets.
-- Writes dependency and build-size manifests.
-- Verifies required repository files and shared component contracts.
-- Verifies the standalone and self-extracting HTML outputs.
+- **Can't pair?** Open **Technical connection details** to check connection candidates and attempts. Guest Wi-Fi, client isolation, VPNs and firewalls can block a direct connection even on the same Wi-Fi. Check whether your network permits traffic between devices. On Android 17 or later, also check Chrome's Nearby devices permission if listed.
+- **Lost the connection?** Keep presenting on the computer. If the phone doesn't reconnect automatically, select **Reconnect** and pair again.
+- **Missing a preview or notes?** If **Retry previews / notes** appears, tap it to request just the failed items. Content that already loaded stays in place.
 
 ## Privacy and networking
 
-The PPTX / PDF source file stays in the presenting computer's browser. The app does not upload that source file to a server.
+- **The original file** opens in the computer's browser. The app neither uploads it to a server nor copies it to your phone.
+- **The paired phone** communicates directly with the computer over WebRTC. The devices exchange commands, pointer updates and presentation state, including the file name, type, slide number, slide count and timer.
+- **Presenter View is on by default the first time.** The phone also receives low-resolution images of the current and next slides and the current slide's speaker notes, even when the notes panel is collapsed. Turning off Presenter View under **More** stops new requests. It cannot recall content already delivered. If you can't share this content, present from the computer without pairing.
+- The distributed app exchanges pairing information through QR codes or manual codes. It uses no signaling server and no external STUN or TURN servers. The hosted version downloads the initial HTML. The app makes no runtime CDN or analytics requests.
+- The browser can save language, Presenter View, note text size, vibration and motion pointer preferences. The app doesn't save decks, previews, notes or pairing codes in browser storage.
 
-When a phone is connected, the phone receives:
+## Browser support
 
-- slide number and presentation state
-- remote-control and pointer messages
-- while Presenter View is enabled, low-resolution previews of the current and next slides
-- PowerPoint speaker notes for the current slide
-
-Those messages are sent directly between the two browsers over WebRTC DataChannels. Presentation Remote does not use a signaling server, STUN, or TURN, so direct reachability on the same Wi-Fi / LAN is normally required. Guest Wi-Fi isolation, VPNs, firewalls, and network client isolation can prevent pairing.
-
-The GitHub Pages version still requires the initial HTML request. Runtime libraries are embedded and are not loaded from a CDN.
+Use a current version of Chrome or Edge on the computer. Both browsers need WebRTC DataChannels for pairing. Use HTTPS and grant the required permissions for camera and motion controls. Camera, motion sensors, vibration, screen wake lock and fullscreen support vary by browser and operating system, including on Safari and Firefox.
 
 ## Limitations
 
-- PowerPoint rendering is designed for visual compatibility, but it is not PowerPoint itself. Complex effects can differ, and animations / transitions are shown as static slides.
-- If exact PowerPoint appearance is essential, exporting the deck to PDF first can provide more predictable results.
-- PDF files do not provide PowerPoint speaker notes.
-- Fullscreen must be started by a user action on the presenting computer because of browser restrictions.
-- Direct WebRTC pairing may fail on guest Wi-Fi, isolated networks, VPNs, or restrictive firewalls because there is no STUN/TURN relay.
-- Screen Wake Lock, vibration, Device Orientation, and camera permissions depend on browser and OS support.
-- Large or complex PPTX/PDF files can use substantial device memory. The current UI accepts files up to 150 MB.
-- The phone receives low-resolution slide previews and speaker notes while Presenter View is enabled; disable Presenter View if those are not needed on the phone.
+- The limit is 150 MB per file. Long or complex presentations can still run out of memory.
+- PowerPoint slides are static. Animations, video and audio don't play. Fonts, shapes and charts may differ from PowerPoint. Try exporting to PDF for a closer match. PDF mode doesn't show PowerPoint speaker notes.
 
-## Dependencies
+## Single HTML and offline use
+
+Unzip the download and open either `index.html` (standard) or `index.self-extract.html` (self-extracting). Each works on its own. Use a browser that supports decompression of embedded data. You can present on the computer without internet access by opening the saved file directly (`file://`). If a browser restricts local file loading and the slides don't open, try a current Chrome or Edge browser, or use the hosted version. Phone control still needs a network path between devices.
+
+Select **?** to open **How to use & notes**. Close it with **×**, Esc or a click outside. **About this app** at the end shows the version, MIT license and UTC build time. Expand **Full license text** or **Third-party libraries and licenses** to read the notices offline. The page footer is hidden on phones.
+
+## Development and build
+
+From a source checkout on Windows, run `build-standalone.bat` with PowerShell and `tar.exe` available. The first build downloads packages pinned in `dependencies.json` and caches them for reuse. Edit `src/index.template.html` and rebuild to produce `dist/index.html` and `dist/index.self-extract.html`.
+
+Run the repository checks in PowerShell. Refresh the tracked HTML from the build before running the separate Node.js tests (Node.js 18 or newer):
+
+```powershell
+.\scripts\check-repository.ps1
+Copy-Item dist/index.html presentation-remote.html
+node scripts/test-all.mjs
+```
+
+- With Playwright and Chromium installed, run `node scripts/v110.browser.cjs` after building to test pairing, the timer and the QR scan guide with a synthetic PDF. Run `node scripts/mobile-footer.browser.cjs` for the responsive layout. See the [offline checklist](https://github.com/ttomohisa/htmlapps-presentation-remote/blob/main/VERIFY_OFFLINE.md).
+- With GitHub Pages configured to use GitHub Actions, the Pages workflow checks the build and publishes `dist/` on pushes to `main` or manual dispatch.
+- **Development only:** `start-dev.bat` uses a temporary Cloudflare Quick Tunnel and a development server to exchange pairing data. This differs from manual pairing in the distributed app. Don't expose real presentations or connection codes.
+
+[Contributing](https://github.com/ttomohisa/htmlapps-presentation-remote/blob/main/CONTRIBUTING.md)
+
+## License and third-party notices
+
+Copyright © 2026 ttomohisa · [MIT License](LICENSE)
 
 | Library | Version | License | Purpose |
 | --- | ---: | --- | --- |
@@ -206,19 +100,4 @@ The GitHub Pages version still requires the initial HTML request. Runtime librar
 | pptx-svg | 0.6.5 | MIT | PPTX compatibility fallback |
 | pdfjs-dist | 6.3.289 | Apache-2.0 | PDF parsing and Canvas rendering |
 
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party notices.
-
-## Contributing
-
-Bug reports and feature proposals are welcome through GitHub Issues. See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance.
-
-## License
-
-Copyright © 2026 ttomohisa
-
-Licensed under the [MIT License](LICENSE).
-
-
-### v1.1.0 browser regression
-
-With Playwright installed, run `node scripts/v110.browser.cjs` after building. It creates a synthetic three-page PDF, pairs two real Chromium contexts over WebRTC, checks command results and timer controls (including a real one-minute expiry), and measures the square guide using Chromium's synthetic camera. `test-results/v110/` contains screenshots and results. No user document or actual camera is used. The PR preview workflow runs this check.
+See [third-party notices](THIRD_PARTY_NOTICES.md) for bundled library and font licenses.

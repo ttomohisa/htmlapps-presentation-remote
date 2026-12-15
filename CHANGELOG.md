@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Keep the title, language switch and Help in the header. Show the version and MIT license in the desktop footer and move build details, including the UTC build time and offline license notices, to the end of Help.
+- Simplify file selection on narrow screens and keep the phone controls available in portrait and landscape.
+- Show a camera error and a manual pairing option inside the pairing dialog when the camera cannot start.
+- Clarify private pairing and the difference between a local source file and the file name, previews and notes received by a paired phone. Refresh the bilingual guides and screenshots.
+
 ## 1.1.3 - 2026-11-15
 
 - Fill the complete controls row at 721–1040px by using two columns for the remaining Present and Session cards; avoid the blank third column left after relocating compatibility details.

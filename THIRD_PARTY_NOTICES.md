@@ -1,6 +1,6 @@
 # Third-party notices
 
-Presentation Remote embeds the following pinned browser libraries at build time. They are not loaded from a CDN at runtime.
+Presentation Remote embeds the following pinned browser libraries at build time. They are not loaded from a CDN at runtime. In either standalone HTML, open **? → How to use & notes → About this app**. Expand **Full license text** for the app license or **Third-party libraries and licenses** for bundled notices. These sections also work offline.
 
 ## qrcode-generator 1.4.4
 
@@ -27,9 +27,9 @@ The standalone browser ESM bundle is embedded at build time. Its browser bundle 
 
 ### Local text-color compatibility patch
 
-Presentation Remote v1.0.4 applies a narrow in-memory compatibility patch to the embedded `@aiden0z/pptx-renderer` 1.2.4 browser module before importing it. The patch changes text-color precedence so a resolved paragraph/run color can override the shape-level `fontRef` color, matching PowerPoint behavior for files where color is declared in paragraph `defRPr`. The original pinned third-party asset remains embedded unchanged; the patch is application code and is applied only at runtime in memory.
+Since v1.0.4, Presentation Remote has applied a narrow in-memory compatibility patch to the embedded `@aiden0z/pptx-renderer` 1.2.4 browser module before importing it. The patch changes text-color precedence so a resolved paragraph/run color can override the shape-level `fontRef` color, matching PowerPoint behavior for files where color is declared in paragraph `defRPr`. The original pinned third-party asset remains embedded unchanged; the patch is application code and is applied only at runtime in memory.
 
-The upstream browser bundle also contains `mtx-decompressor 1.4.2` (MPL-2.0) for embedded PowerPoint font handling. The corresponding source is available from the upstream project at https://github.com/ChristopherVR/mtx-decompressor/tree/v1.4.2 and remains governed by MPL-2.0. JSZip is distributed under MIT/GPLv3 terms and Apache ECharts under Apache-2.0; their upstream notices remain part of the pinned renderer distribution.
+The upstream browser bundle also contains `mtx-decompressor 1.4.2` (MPL-2.0) for embedded PowerPoint font handling. The corresponding source is available from the upstream project at https://github.com/ChristopherVR/mtx-decompressor/tree/v1.4.2 and remains governed by MPL-2.0. JSZip is distributed under MIT/GPLv3 terms and Apache ECharts under Apache-2.0. Their upstream notices remain part of the pinned renderer distribution.
 
 ## pptx-svg 0.6.5
 
@@ -47,6 +47,6 @@ The JavaScript modules and Wasm binary required by `pptx-svg` are embedded at bu
 - Project: https://github.com/mozilla/pdf.js
 - Used for local PDF parsing and Canvas rendering.
 
-PDF.js standard-font files and packed CMaps from the pinned `pdfjs-dist` package are embedded into the standalone build. The upstream `standard_fonts` directory contains Foxit and Liberation font resources with their respective upstream license notices. These resources are used only for local PDF rendering and are not fetched at runtime.
+PDF.js standard-font files and packed CMaps from the pinned `pdfjs-dist` package are embedded into the standalone build. The build includes the CMap notice and the notices for Foxit and Liberation resources from the upstream `standard_fonts` directory. These resources are used only for local PDF rendering and are not fetched at runtime.
 
 `cloudflared` may be downloaded by `start-dev.bat` as a development-only executable to provide a temporary trusted HTTPS origin. It is not embedded in or distributed with the generated standalone HTML.

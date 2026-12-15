@@ -18,21 +18,19 @@ Include:
 
 ## Trust model
 
-The default template is a static browser application with no backend. Its primary protections are:
+Presentation Remote opens the selected PPTX or PDF in the presenting computer's browser. The distributed HTML does not upload that file to a server or send the original file to the phone. **A paired phone is a data recipient and a controller**, not a passive display.
 
-- No ordinary runtime CDN/API connection (`connect-src 'none'`). Optional peer-to-peer WebRTC must be explicit in the product specification and must not introduce hidden signaling/STUN/TURN services.
-- Explicitly pinned and embedded third-party files.
-- SHA-256 records in the generated dependency manifest.
-- No analytics, telemetry, remote fonts, or silent update checks.
-- User-initiated downloads rather than automatic uploads.
+- Pair only trusted devices. Exchange the offer and reply privately, before projecting or sharing a screen. QR and manual codes can include network details. Never put real codes, addresses, confidential slides or notes in an issue or test recording.
+- WebRTC DataChannels carry commands, pointer updates and state, including the file name, type, slide position, slide count and timer. The first time, Presenter View is on. The phone requests current/next low-resolution previews and current PowerPoint speaker notes even if the notes panel is collapsed. Turning it off under **More** stops new requests from that phone. This is not host-side access control and cannot recall delivered data.
+- For confidential material that cannot be shared with a second device, present without pairing. Disconnect before loading a private replacement deck. The app does not persist slide content or pairing data in browser storage. It can remember display, language, vibration and motion preferences.
+- The published app uses manual signaling, `iceServers: []` and no external STUN/TURN service. Its `connect-src 'none'` policy does **not** block WebRTC peer traffic. Keep pairing explicit and avoid silent fallback to network services. There are no runtime CDN, analytics, remote font or automatic update requests.
+- The optional development server is different. `start-dev.bat` can download cloudflared, create a temporary Cloudflare Quick Tunnel and use a same-origin signaling endpoint. It relaxes the development response to `connect-src 'self'` and temporarily holds offers and answers in memory. Use synthetic data, keep the tunnel URL private and stop the server after testing. Do not distribute the development response.
 
-A generated HTML file is executable code. Distribute it through a trusted channel and verify hashes for high-trust workflows.
-
-If an app uses `components/webrtc-qr-pairing.html`, treat the paired browser as an explicit data recipient. “No server upload” does not mean “data never leaves this device.” Keep the manual signaling and `iceServers: []` boundary visible in the UI/help text, and do not silently add STUN/TURN later.
+A standalone HTML file is executable code. Obtain it from a trusted source and verify release checksums when available. The build pins embedded dependencies and records asset hashes in the generated dependency manifest.
 
 ## Input files
 
-Applications created from this template may parse untrusted local files. Implementations should:
+A local presentation can be untrusted. When changing an importer:
 
 - Validate type, size, and structure before expensive processing.
 - Avoid unbounded allocation or recursion.
