@@ -12,7 +12,7 @@ The application is account-free. The original file stays on the computer. A trus
 
 ## 2. Release target
 
-- Version: `1.1.3`
+- Version: `1.1.4`
 - One-file readable build: `dist/index.html`
 - One-file self-extracting build: `dist/index.self-extract.html`
 - Japanese and English in the same HTML.
@@ -24,14 +24,14 @@ The application is account-free. The original file stays on the computer. A trus
 
 1. Open the app on the computer.
 2. Drop or choose a `.pptx` or `.pdf` file.
-3. The app parses the file locally and shows slide/page count and a compatibility summary.
+3. The app parses the file locally and shows the slide/page count. **Compatibility check** below the slide is collapsed by default. It flags detected PowerPoint limitations; PDF mode shows a local-rendering notice.
 4. Review slides with the thumbnail rail and keyboard controls.
 5. Press `スマホを接続 / Connect phone`.
 6. The app starts the canonical serverless QR WebRTC host flow.
 7. On the phone, open the same tool, choose `スマホで操作 / Use as phone remote`, and scan the host connection QR.
 8. On the computer, select `スマホの返答QRを読み取る / Scan phone reply QR`. Wait for the camera preview, then select `返答QRを表示する / Show reply QR` on the phone and scan the phone screen with the computer. If cameras are unavailable, exchange the connection and reply codes manually in the same order.
 9. Use Presenter View on the phone to see the current slide, the next slide and collapsible speaker notes while keeping next/previous, blank screen, direct slide selection, timer state, and touch or motion pointer controls available.
-10. Press `プレゼン開始 / Start presentation` on the computer to enter fullscreen; fullscreen must originate from the computer's user gesture.
+10. For timing, select `本番開始 / Start talk` on the computer first or use **More** on the phone. Select `プレゼン開始 / Start presentation` on the computer to put only the slide stage into fullscreen; this requires a computer-side user gesture.
 
 ### Smartphone / joining device
 
@@ -50,7 +50,7 @@ Accepted:
 - `.pptx`
 - `.pdf`
 
-Maximum accepted file size: 150 MB. Reject larger files with a local validation message before parsing.
+Maximum accepted file size: 150 MiB (157,286,400 bytes; displayed as 150 MB). Reject larger files with a local validation message before parsing.
 
 Changing the source is a hard state boundary:
 
@@ -60,7 +60,7 @@ Changing the source is a hard state boundary:
 - Clear thumbnails, compatibility results, current index, and presentation state.
 - Ignore stale async parse/render results.
 
-No persistence of the selected file. Reloading the page clears the deck.
+No persistence of the selected file. Reloading the page clears the deck. Replacing a deck does not disconnect the paired browser.
 
 ## 5. PPTX renderer
 
@@ -94,15 +94,15 @@ Known presentation-time limitations:
 - Video uses renderer-provided poster/fallback representation rather than presentation playback.
 - PowerPoint remains the reference renderer; exact pixel parity is not promised.
 
-The primary browser ESM bundle must not fetch its own dependencies at runtime. Optional PDF.js fallback inside the PPTX renderer remains disabled in v1.0.0; the application's separate embedded PDF.js pipeline continues to handle `.pdf` files. The existing `pptx-svg` fallback also remains fully embedded.
+The primary browser ESM bundle must not fetch its own dependencies at runtime. Optional PDF.js fallback inside the PPTX renderer is disabled; the application's separate embedded PDF.js pipeline continues to handle `.pdf` files. The existing `pptx-svg` fallback also remains fully embedded.
 
 ## 6. PPTX compatibility check
 
 After PPTX parsing show a compact compatibility summary:
 
 - Slide count
-- `表示できる基本要素 / Basic content supported`
-- Counts of detected unsupported/limited feature categories
+- Primary or fallback renderer in use
+- Detected unsupported/limited feature categories and rendering errors, when available
 - A list of affected slide numbers when feasible
 - Recommendation to export to PDF when visual fidelity matters more than editability/structure
 
@@ -112,7 +112,7 @@ Compatibility checking is advisory and does not block presentation.
 
 PDF files are parsed locally with embedded PDF.js and rendered page-by-page to Canvas. The PDF bytes never leave the presenting browser. The PDF.js worker is also embedded in the standalone HTML.
 
-- PDF.js and its worker are embedded by the standalone build.
+- On direct `file://` loads in Apple-vendor WebKit, preload the embedded worker module for PDF.js to run on the main thread. This avoids the nested Blob Worker import that can stall local PDFs. Large files may temporarily slow the UI. Keep the normal embedded worker route for hosted pages and other browsers.
 - No external PDF service is used.
 - Page count comes from PDF.js (`PDFDocumentProxy.numPages`).
 - Pages and thumbnails are rendered to local Canvas elements.
@@ -123,12 +123,13 @@ PDF files are parsed locally with embedded PDF.js and rendered page-by-page to C
 Computer:
 
 - Previous / next buttons
-- Thumbnail selection
+- Thumbnail selection: list all slide/page numbers. Generate images for up to the first 80 PPTX slides or 32 PDF pages. Later items remain selectable.
 - Direct slide/page number input
 - Start fullscreen
 - Toggle blank screen
 - Toggle pointer visibility
-- Reset timer
+- Keep connection status next to **Connect phone**. Show measured latency when available. **Black screen** and **Pointer** expose their pressed state with a check mark and `aria-pressed`.
+- A separate **Presentation timer** shows the active action (**Start talk**, **Pause** or **Resume**), **Reset** and the time limit. Starting fullscreen does not start the clock.
 - Keyboard:
   - Right / Down / Space / PageDown: next
   - Left / Up / PageUp: previous
@@ -191,13 +192,13 @@ Reuse `components/webrtc-qr-pairing.html` and its dependency configuration.
   - `presentation-pointer`: `{ ordered: false, maxRetransmits: 0 }` for latency-sensitive pointer movement
   - `presentation-preview`: `{ ordered: true }` for Presenter View requests, speaker notes, status and preview image chunks
 - Preview transfer must not share the ordered control queue, so navigation commands are never delayed behind image chunks.
-- Preserve the canonical component's full ICE gathering guard, delayed Answer generation, retry cleanup, diagnostics, camera fallback and manual code fallback.
+- Preserve the canonical component's full ICE gathering guard, delayed Answer generation, retry cleanup, diagnostics, camera fallback and manual code fallback. On the phone, the reply field is read-only and offers copying; the computer accepts pasted replies. After three failed automatic retries the manual **Show reply QR** action must be enabled again. Stale attempts must not enable the button during a newer attempt.
 
 Pairing/privacy wording must be precise:
 
 - Pair privately before projecting or sharing the screen. QR and manual codes can contain network details. Only pair with trusted devices. The original presentation file stays on the host computer.
 - Control, pointer, timer and presentation state messages, including the file name, type, slide position and count, cross devices directly over WebRTC.
-- With Presenter View enabled (the initial default), the paired browser additionally requests low-resolution current/next previews and current PowerPoint speaker notes. Collapsing the notes panel does not prevent transfer. Turning off Presenter View stops new requests on that phone; it is not host-side access control.
+- With Presenter View enabled (the initial default), the paired browser additionally requests current/next previews and current PowerPoint speaker notes as text. Neither a collapsed notes panel nor a black screen prevents transfer. The standard phone UI selects these slides; the host does not restrict the paired browser to these indexes. Turning off Presenter View stops new requests on that phone; it is not host-side access control.
 - Hosting the initial page is separate from pairing. Production pairing uses no signaling server.
 
 ## 11. State protocol
@@ -245,7 +246,7 @@ Presenter View uses the ordered `presentation-preview` DataChannel for its reque
 {"type":"preview-request","v":4,"requestId":"3-4-abc","revision":3,"indexes":[4,5],"notesIndex":4}
 ```
 
-The host immediately returns a small progress status, then speaker-note text and, for each requested preview, metadata followed by chunked image data. Raw image chunks are limited to 8 KB before base64/JSON encoding. The target preview width is about 420 px. WebP is preferred with JPEG fallback. For PPTX, the host first snapshots the same high-fidelity DOM/SVG/Canvas renderer used by the PC presenter and thumbnail views. Existing rendered current/thumbnail DOM is reused when possible; otherwise the same renderer is scheduled at low priority. Canvas layers and local Blob-backed picture resources are flattened into the snapshot before encoding. The older `pptx-svg` renderer is only the final compatibility fallback. All preview stages have finite timeouts so the phone cannot remain in a permanent loading state.
+The host immediately returns a small progress status, then speaker-note text and, for each requested preview, metadata followed by chunked image data. Raw image chunks are limited to 8 KB before base64/JSON encoding. The target preview width is about 420 px. WebP is preferred with JPEG fallback. If rasterization fails, PPTX previews can use SVG, which may retain text and embedded images rather than only small raster pixels. For PPTX, the host first snapshots the same high-fidelity DOM/SVG/Canvas renderer used by the PC presenter and thumbnail views. Existing rendered current/thumbnail DOM is reused when possible; otherwise the same renderer is scheduled at low priority. Canvas layers and local Blob-backed picture resources are flattened into the snapshot before encoding. The older `pptx-svg` renderer is only the final compatibility fallback. All preview stages have finite timeouts so the phone cannot remain in a permanent loading state.
 
 ```json
 {"type":"preview-notes","v":4,"requestId":"3-4-abc","revision":3,"index":4,"kind":"pptx","text":"Speaker note text"}
@@ -253,7 +254,7 @@ The host immediately returns a small progress status, then speaker-note text and
 {"type":"preview-chunk","v":4,"id":"preview-id","requestId":"3-4-abc","revision":3,"index":4,"seq":0,"data":"...base64..."}
 ```
 
-The phone keeps only a small preview/note cache (maximum four entries). Disabling Presenter View stops further preview requests and releases cached Blob URLs. A source-deck revision mismatch causes incoming preview data to be ignored.
+The phone keeps up to four previews and four note entries in separate caches. Disabling Presenter View stops further preview requests and releases cached Blob URLs. A source-deck revision mismatch causes incoming preview data to be ignored.
 
 For PPTX, the host generates Presenter View previews from the primary `@aiden0z/pptx-renderer` output first. The current presenter DOM and already-rendered thumbnail DOM are preferred because they are the same visual path the user sees on the PC. If neither exists yet, the host performs a low-priority render with the same presentation model and renderer. The DOM snapshot is made self-contained, including Canvas content and Blob-backed local pictures, before it is rasterized to the 420 px transfer image. Only if this high-fidelity path fails does the host lazily initialize the already bundled `pptx-svg` compatibility renderer. Speaker notes are extracted locally by following the slide relationship to `notesSlide` and reading the `body` placeholder. For PDF, previews are rendered from the local PDF.js document and the UI explicitly states that PowerPoint speaker notes are not available.
 
@@ -362,7 +363,7 @@ Do not persist:
 - Compatibility warnings are shown for detected advanced content.
 - A PDF can be parsed and rendered locally with embedded PDF.js without upload.
 - A paired phone can move next/previous, blank/unblank, jump to a known slide, and move the pointer.
-- Presenter View shows current/next low-resolution previews and PPTX speaker notes without sending the source deck file to the phone.
+- Presenter View shows current/next previews and PPTX speaker notes without sending the source deck file to the phone.
 - Presenter View can be disabled without reducing the usability of the simple remote.
 - At approximately 390×844 portrait and 844×390 landscape, Presenter View does not introduce horizontal scrolling or hide the dominant Next control behind fixed UI.
 - Disconnecting the phone does not stop or clear the computer presentation.

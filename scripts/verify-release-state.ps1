@@ -35,11 +35,20 @@ if ($releases -contains $tag) {
     if ($found.Count -ne 1) {
       throw "Existing release $tag is missing or has an empty asset: $name. Repair it before retrying."
     }
+    if ($found[0].state -ne 'uploaded') {
+      throw "Existing release $tag contains an asset that is not fully uploaded: $name."
+    }
   }
   $refText = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag"
   if ($LASTEXITCODE -ne 0) { throw "Published release $tag has no readable tag reference." }
   $tagRef = $refText | ConvertFrom-Json
   if (-not $tagRef.object.sha) { throw "Published release $tag has an invalid tag reference." }
+  # An unchanged version may be checked from a later commit. Compare with the
+  # release target, not the current workflow SHA or a legacy branch name.
+  $target = [string]$release.target_commitish
+  if ($target -match '^[0-9a-f]{40}$' -and $tagRef.object.sha -ne $target) {
+    throw "Published tag $tag does not match the release commit."
+  }
   $publish = 'false'
   Write-Host "Release $tag already has its tag and all four nonempty assets. Leaving it unchanged."
 } else {

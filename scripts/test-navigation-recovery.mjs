@@ -41,16 +41,18 @@ test('stale PPTX result is released and never settles or changes the current sur
  const state={phase:'ready',generation:1,renderGeneration:0,kind:'pptx',current:0,deck};const c=context(['discardRenderedView','renderCurrent'],{state,$:()=>surface,renderCompatibility(){},updateCurrentThumb(){},updatePointer(){},updateUiText(){}});
  const a=c.renderCurrent();state.current=1;const b=c.renderCurrent();const newer=element();jobs[1].resolve(newer);await b;jobs[0].resolve({...element(),dispose(){disposed++}});await a;assert.deepEqual(surface.children,[newer]);assert.equal(disposed,1);
 });
-test('new deck clears the actual blackout overlay',async()=>{
+test('new deck clears blackout and refreshes the idle timer before showing host controls',async()=>{
+ const timerRenders=[];
  const elements=new Map([['#blankOverlay',{hidden:false}]]),$=s=>{if(!elements.has(s))elements.set(s,element());return elements.get(s)};
  const state={timer:{status:'running',elapsedMs:50,startedAt:0,durationMs:600000},generation:1,deckRevision:1,preview:{hostToken:0,hostCache:new Map(),hostInflight:new Map()},blank:true,pointerVisible:true};
- const c=context(['openFile'],{state,$,MAX_FILE_BYTES:150*1024*1024,cleanupDeck:async()=>{},loadPdf:async()=>({numPages:2}),performance:{now:()=>1},formatBytes:()=>'',tr:x=>x,renderCompatibility(){},renderCurrent:async()=>{},buildThumbs(){},updateUiText(){},syncState(){},showToast(){},console});
+ const c=context(['openFile'],{state,$,renderTimerUi(){timerRenders.push([state.phase,state.timer.status,state.timer.elapsedMs,state.timer.durationMs,$('#presenterView').hidden])},MAX_FILE_BYTES:150*1024*1024,cleanupDeck:async()=>{},loadPdf:async()=>({numPages:2}),performance:{now:()=>1},formatBytes:()=>'',tr:x=>x,renderCompatibility(){},renderCurrent:async()=>{},buildThumbs(){},updateUiText(){},syncState(){},showToast(){},console});
  await c.openFile({name:'replacement.pdf',size:100});assert.equal(state.blank,false);assert.equal($('#blankOverlay').hidden,true);assert.equal(state.phase,'ready');assert.equal(state.timer.status,'idle');assert.equal(state.timer.elapsedMs,0);assert.equal(state.timer.durationMs,600000);
+ assert.deepEqual(timerRenders[0],['ready','idle',0,600000,true]);
 });
 test('late source parsing disposes the old deck without replacing the newer deck',async()=>{
  const elements=new Map(),$=s=>{if(!elements.has(s))elements.set(s,element());return elements.get(s)},a=deferred(),b=deferred();let disposed=0;
  const state={timer:{status:'idle',elapsedMs:0,startedAt:0,durationMs:0},generation:0,deckRevision:0,preview:{hostToken:0,hostCache:new Map(),hostInflight:new Map()}};
- const c=context(['openFile'],{state,$,MAX_FILE_BYTES:1e9,cleanupDeck:async()=>{},loadPptx:file=>file.name==='a.pptx'?a.promise:b.promise,performance:{now:()=>1},formatBytes:()=>'',tr:x=>x,renderCompatibility(){},renderCurrent:async()=>{},buildThumbs(){},updateUiText(){},syncState(){},showToast(){},console});
+ const c=context(['openFile'],{state,$,renderTimerUi(){},MAX_FILE_BYTES:1e9,cleanupDeck:async()=>{},loadPptx:file=>file.name==='a.pptx'?a.promise:b.promise,performance:{now:()=>1},formatBytes:()=>'',tr:x=>x,renderCompatibility(){},renderCurrent:async()=>{},buildThumbs(){},updateUiText(){},syncState(){},showToast(){},console});
  const old=c.openFile({name:'a.pptx',size:1});await new Promise(setImmediate);const recent=c.openFile({name:'b.pptx',size:1});await Promise.resolve();const newer={slides:[0,1],compat:[],notes:[]};b.resolve(newer);await recent;a.resolve({slides:[0],cleanup(){disposed++}});await old;assert.equal(state.deck,newer);assert.equal(state.file.name,'b.pptx');assert.equal(state.phase,'ready');assert.equal(disposed,1);
 });
 test('old asynchronous PDF cleanup cannot clear a replacement source or surface',async()=>{

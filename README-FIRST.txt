@@ -8,12 +8,15 @@ Presentation Remote
 3. スマホから操作する場合は、端末同士で通信できる同じWi-Fiなどを使います。
    カメラを使う場合は、両端末で同じバージョンをHTTPSで開いてください。
    PCの「スマホを接続」とスマホの「スマホで操作」から、双方向にQRコードを
-   読み取ります。カメラを使わずに接続コードを手動で交換することもできます。
+   読み取るか、接続コードと返答コードを手動で交換します。
+4. 時間を計る場合は、PCの「本番開始」を押してから「プレゼン開始」で全画面にします。
+   スマホの「その他」からもタイマーを操作できます。
 
 資料ファイル本体をサーバーやスマホに送ることはありません。ただし、接続した
 スマホにはファイル名やスライド番号が伝わります。初回はPresenter Viewがオンで、
-スライドのプレビューと発表者ノートも届きます。信頼できる端末だけを接続し、
-QRコードや接続コードを他の人に見せないでください。
+スライドのプレビューと、閉じている発表者ノートも届きます。信頼できる端末だけを
+接続し、QRコードや接続コードを他の人に見せないでください。共有しない資料に
+替える前に、スマホの「その他」→「接続画面へ戻る」で切断してください。
 
 詳しい手順：README.ja.md またはアプリ右上の「？」
 
@@ -28,11 +31,15 @@ English
    For camera access, open the same version over HTTPS on both devices.
    Choose Connect phone on the computer and Use as phone remote on the
    phone. Scan the QR codes in both directions or exchange codes manually.
+4. To time your talk, select Start talk before Start presentation on the
+   computer. You can also control the timer under More on the phone.
 
 The app never uploads your original file to a server or sends it to the
 phone. The phone receives the file name and slide position. Presenter View
-starts on by default and also sends slide previews and speaker notes.
-Pair only with a trusted device. Keep QR and pairing codes private.
+starts on by default and sends slide previews and speaker notes even
+when the notes panel is collapsed. Pair only with a trusted device. Keep
+QR and pairing codes private. Before opening a private file, disconnect
+on the phone with More → Back to pairing.
 
 Full instructions: README.md or the ? button in the app.
 

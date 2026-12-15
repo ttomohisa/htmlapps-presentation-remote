@@ -12,7 +12,7 @@ Use your phone to control PowerPoint (.pptx) or PDF slides on your computer.
 
 [See the start screen on a phone](assets/screenshot-mobile-en.png)
 
-Current release: **v1.1.3**. The [changelog](CHANGELOG.md) lists work in progress under Unreleased.
+Current release: **v1.1.4** · [Changelog](CHANGELOG.md)
 
 ## Features
 
@@ -24,20 +24,21 @@ Current release: **v1.1.3**. The [changelog](CHANGELOG.md) lists work in progres
 
 Open the same version on both devices. Connect them to the same Wi-Fi or another network that allows direct communication. **QR and pairing codes can contain network details. Pair only with a trusted device, before projecting or sharing your screen.**
 
-1. **Computer:** Choose or drop your file. Open **Compatibility check** under the slide and select a flagged slide number to review it.
+1. **Computer:** Choose or drop your file. For PowerPoint, open **Compatibility check** under the slide. Select any flagged slide number to review it.
 2. **Computer:** Select **Connect phone** to display the connection QR code.
 3. **Phone:** Choose **Use as phone remote**. Scan the computer's QR code with the in-app camera. If the code spans several frames, keep the camera in place while they cycle.
 4. **Computer:** Select **Scan phone reply QR**. Once the camera preview appears, select **Show reply QR** on the **phone** and hold the phone screen up to the computer's camera.
-5. Once connected, select **Start presentation** on the **computer** for fullscreen. Select **Start talk** separately to start the timer.
+5. **Computer:** If you want to time your talk, select **Start talk** before **Start presentation**. Only the slide goes fullscreen. You can also start the timer from **More** on the phone.
 
-**No camera?** Use the manual fields instead. Paste the computer's connection code into the phone, select **Use connection info**, then **Show reply QR** to generate the reply code. Paste the phone's reply code into the computer and select **Apply reply**. Transfer both codes privately.
+**No camera?** Copy the connection code from the computer to the phone. Select **Use connection info**, then **Show reply QR** to generate the reply, even for manual pairing. Expand **Copy the reply code for your computer** on the phone. Paste the latest reply code on the computer and select **Apply reply**. Transfer both codes privately.
 
 ### During a talk
 
 - **Phone:** Tap **Next** or **Previous**, swipe horizontally, or tap the slide number to jump. **More** lets you turn off swipe navigation until the next page load.
 - **Pointer:** In motion mode, calibrate the pointer before moving it. Freeze and resume it as needed. You can adjust sensitivity, dead zone and stabilization.
 - **Command feedback:** **Applied on PC** means the computer finished processing the command. If the connection drops or no confirmation arrives within 10 seconds, you'll see **Could not confirm**. The app won't resend automatically. Check the computer before trying again: the command may already have taken effect.
-- **Timer:** Set a time limit on the computer or under **More** on the phone, then select **Apply**. Choose **No limit**, a preset, or a whole number from 1 to 180 minutes. You can pause, resume or reset the timer. Slides don't stop at zero. Changing decks resets elapsed time but keeps the time limit.
+- **Timer:** In **Presentation timer** on the computer or **More** on the phone, choose **No limit**, a preset or a whole number from 1 to 180 minutes, then select **Apply**. The main timer button on the computer switches between **Start talk**, **Pause** and **Resume**. **Reset** clears elapsed time, as does changing decks. Both keep the time limit. Slides still work after time runs out.
+- **Computer:** **Black screen** hides the slide. **Pointer** shows or hides the pointer. A check mark means the option is on. These controls do not stop the phone from receiving previews or notes.
 - **Computer shortcuts:** Right, Down, Page Down or Space advances. Left, Up or Page Up goes back. Home and End jump to the first and last slides. B toggles a blank screen, F toggles fullscreen and Esc exits fullscreen. Shortcuts pause while a dialog or interactive control is in use.
 - **Finish:** Choose **More → Back to pairing** on the phone to disconnect. Reloading the computer's page clears the deck, connection and timer settings.
 
@@ -51,7 +52,8 @@ Open the same version on both devices. Connect them to the same Wi-Fi or another
 
 - **The original file** opens in the computer's browser. The app neither uploads it to a server nor copies it to your phone.
 - **The paired phone** communicates directly with the computer over WebRTC. The devices exchange commands, pointer updates and presentation state, including the file name, type, slide number, slide count and timer.
-- **Presenter View is on by default the first time.** The phone also receives low-resolution images of the current and next slides and the current slide's speaker notes, even when the notes panel is collapsed. Turning off Presenter View under **More** stops new requests. It cannot recall content already delivered. If you can't share this content, present from the computer without pairing.
+- **Presenter View is on by default.** The phone receives previews of the current and next slides, plus the current PowerPoint slide’s speaker notes as text, even when collapsed. Previews are usually small images. A PowerPoint preview can instead be an SVG containing slide text and images.
+- Turning off Presenter View under **More** stops new requests on that phone. It cannot recall content already delivered. **Changing decks keeps the phone connected.** Disconnect before opening a private file. If the content cannot be shared, present without pairing.
 - The distributed app exchanges pairing information through QR codes or manual codes. It uses no signaling server and no external STUN or TURN servers. The hosted version downloads the initial HTML. The app makes no runtime CDN or analytics requests.
 - The browser can save language, Presenter View, note text size, vibration and motion pointer preferences. The app doesn't save decks, previews, notes or pairing codes in browser storage.
 
@@ -61,12 +63,15 @@ Use a current version of Chrome or Edge on the computer. Both browsers need WebR
 
 ## Limitations
 
-- The limit is 150 MB per file. Long or complex presentations can still run out of memory.
+- Each file can be up to 150 MiB (shown as 150 MB). Large or complex presentations can still run out of memory.
+- The computer generates thumbnails for the first 80 PowerPoint slides or 32 PDF pages. You can still open later slides or pages by number.
 - PowerPoint slides are static. Animations, video and audio don't play. Fonts, shapes and charts may differ from PowerPoint. Try exporting to PDF for a closer match. PDF mode doesn't show PowerPoint speaker notes.
 
 ## Single HTML and offline use
 
-Unzip the download and open either `index.html` (standard) or `index.self-extract.html` (self-extracting). Each works on its own. Use a browser that supports decompression of embedded data. You can present on the computer without internet access by opening the saved file directly (`file://`). If a browser restricts local file loading and the slides don't open, try a current Chrome or Edge browser, or use the hosted version. Phone control still needs a network path between devices.
+Unzip the download and open either `index.html` (standard) or `index.self-extract.html` (self-extracting). Each works on its own in a browser that supports gzip decompression. Presenting on the computer works offline. Phone control still needs a network path between devices. If a PowerPoint file won’t open in the self-extracting version, try `index.html` or export the presentation to PDF.
+
+When the saved HTML opens directly (`file://`) in a WebKit browser such as Safari, the embedded PDF reader can run on the main thread. Large PDFs may make the controls slower to respond. Try a current Chrome or Edge browser on the computer, or use the hosted version.
 
 Select **?** to open **How to use & notes**. Close it with **×**, Esc or a click outside. **About this app** at the end shows the version, MIT license and UTC build time. Expand **Full license text** or **Third-party libraries and licenses** to read the notices offline. The page footer is hidden on phones.
 
