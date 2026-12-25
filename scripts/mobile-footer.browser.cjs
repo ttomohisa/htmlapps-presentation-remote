@@ -52,12 +52,13 @@ async function checkAppInfo(help,label){
  const bounds=await help.locator('.dialog-body').evaluate(body=>{
    body.scrollTop=body.scrollHeight;
    const last=body.querySelector('#thirdPartyLicenses'),text=last.firstChild,range=document.createRange();
+   last.scrollIntoView({block:'end'});
    const n=text.textContent.trimEnd().length;
    range.setStart(text,n-1);range.setEnd(text,n);
    const r=range.getBoundingClientRect(),clip=body.getBoundingClientRect();
    return {top:r.top,bottom:r.bottom,clipTop:clip.top,clipBottom:clip.bottom,overflow:body.scrollWidth-body.clientWidth};
  });
- assert.ok(bounds.top>=bounds.clipTop-1&&bounds.bottom<=bounds.clipBottom+1&&bounds.overflow<=1,label+': Help end reachable '+JSON.stringify(bounds));
+ assert.ok(bounds.top>=bounds.clipTop-1&&bounds.bottom<=bounds.clipBottom+1&&bounds.overflow<=1,label+': third-party license end reachable '+JSON.stringify(bounds));
 }
 
 async function checkCameraFailure(page,language,label){
@@ -133,8 +134,8 @@ async function main(){
  }
  assert.ok(await page.locator('#fileInput').evaluate(el=>el.hidden||el.tabIndex<0||getComputedStyle(el).display==='none'),label+': no hidden keyboard stop');
  const footer=page.locator('body > footer');
- assert.equal(await footer.isVisible(),!phone,label+': footer');
- if(!phone){
+ assert.equal(await footer.isVisible(),page.viewportSize().width > 820,label+': footer');
+ if(width>820){
    assert.equal((await footer.locator('#versionBadge').innerText()).trim(),'v'+app.version);
    assert.match(await footer.innerText(),/MIT License/);
    const link=footer.locator('a.footer-link');

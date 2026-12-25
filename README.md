@@ -106,3 +106,7 @@ Copyright © 2026 ttomohisa · [MIT License](LICENSE)
 | pdfjs-dist | 6.3.289 | Apache-2.0 | PDF parsing and Canvas rendering |
 
 See [third-party notices](THIRD_PARTY_NOTICES.md) for bundled library and font licenses.
+
+## Version and licensing
+
+In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.

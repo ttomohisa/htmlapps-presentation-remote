@@ -1,0 +1,76 @@
+{
+  "license": "MIT License",
+  "licenseHeading": "MIT License",
+  "copyright": "Copyright (c) 2026 ttomohisa",
+  "repository": "",
+  "includeNotices": true,
+  "bundled": [
+    {
+      "name": "@aiden0z/pptx-renderer 1.2.4",
+      "file": "licenses/bundled/-aiden0z-pptx-renderer-LICENSE.txt",
+      "sha256": "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b"
+    },
+    {
+      "name": "jsQR 1.4.0 (Apache-2.0)",
+      "file": "licenses/bundled/jsqr-LICENSE.txt",
+      "sha256": "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a"
+    },
+    {
+      "name": "pdfjs-dist 6.3.289 · cmaps/LICENSE",
+      "file": "licenses/bundled/pdfjs-dist-cmaps-LICENSE.txt",
+      "sha256": "8f49ad6978ee143a3f754a3e1c0804a7af54da8a5279f171be19dd124a444d72"
+    },
+    {
+      "name": "pdfjs-dist 6.3.289",
+      "file": "licenses/bundled/pdfjs-dist-LICENSE.txt",
+      "sha256": "4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe"
+    },
+    {
+      "name": "pdfjs-dist 6.3.289 · standard_fonts/LICENSE_FOXIT",
+      "file": "licenses/bundled/pdfjs-dist-standard_fonts-LICENSE_FOXIT.txt",
+      "sha256": "3d5ba113337fdca0cc5805f78dc41e5dd700aafb77e68bb37e54a1c0b16f4e00"
+    },
+    {
+      "name": "pdfjs-dist 6.3.289 · standard_fonts/LICENSE_LIBERATION",
+      "file": "licenses/bundled/pdfjs-dist-standard_fonts-LICENSE_LIBERATION.txt",
+      "sha256": "baaac5562d66bafe791dd71207447a721a6f2eddd44a8622f7eabdd3dbac864a"
+    },
+    {
+      "name": "pptx-svg 0.6.5",
+      "file": "licenses/bundled/pptx-svg-LICENSE.txt",
+      "sha256": "3bde3a60fb56923d4fc76f7f501b66bdd58d8a7a946d2bf0cd440b262b3ae741"
+    },
+    {
+      "name": "qrcode-generator 1.4.4 (MIT)",
+      "file": "licenses/bundled/qrcode-generator-MIT.txt",
+      "sha256": "5c851cc51ed6ff53e4b3b0cbaf99c8c14aac934b8b59e5d5d212fc2efc78c9fe"
+    }
+  ],
+  "sources": [
+    {
+      "component": "@aiden0z/pptx-renderer 1.2.4",
+      "sha256": "ce3ed6237030f52f9bab8e04f875434839fcd32ae656e3578f6e56cfcbd2b8c5"
+    },
+    {
+      "component": "jsqr 1.4.0",
+      "sha256": "b5299b37917a1fe7a8cab9dd5cc6b8accf82663add80abe5bf7761a921cc6602"
+    },
+    {
+      "component": "pdfjs-dist 6.3.289",
+      "sha256": "06f25e887adc6489f04c9fcb14198c77e4e5623a59a0bba5c4cea5838a4f1241"
+    },
+    {
+      "component": "pptx-svg 0.6.5",
+      "sha256": "4cad14dd1876d9a798a8eb1bc1093c928e44bd0ecb178a32bda33cf4094a4ab8"
+    },
+    {
+      "component": "qrcode-generator 1.4.4",
+      "sha256": "ab6ed47d378877441deae95972e07b2716c26545a735a23aa6b9d442b33026ed"
+    },
+    {
+      "component": "qrcode-generator 1.4.4 (MIT)",
+      "url": "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE",
+      "sha256": "3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c"
+    }
+  ]
+}

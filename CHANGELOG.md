@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+- Include the original Apache 2.0 license for the bundled jsQR decoder.
+
 ## 1.1.4 - 2026-12-15
 
 - Put Start presentation first on the computer. Show when the black screen and pointer are on, and switch the main timer button between Start talk, Pause and Resume.
