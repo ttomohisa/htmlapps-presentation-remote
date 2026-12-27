@@ -25,7 +25,33 @@ const template=built.replace(/^  const (APP_CONFIG|BUILD_MANIFEST|assetBundle) =
   if(key!=='assetBundle')embedded[key]=JSON.parse(json);
   return `  const ${key} = __${key==='assetBundle'?'EMBEDDED_ASSET_BUNDLE':key}_JSON__;`;
 });
-must(template===source,'regenerate presentation-remote.html from the current template');
+// Expand the About markers too. The checked-in file may have been built
+// before its commit, so use the revision and build time recorded in that file.
+const info=JSON.parse(read('src/app-info.json'));
+const encode=value=>value.replace(/["&'<>]|[\u00a0-\u00ff]|[\u{10000}-\u{10ffff}]/gu,c=>
+  ({'"':'&quot;',"'":'&#39;','&':'&amp;','<':'&lt;','>':'&gt;'})[c]||'&#'+c.codePointAt(0)+';');
+const normalized=text=>text.trim().replace(/\r\n/g,'\n');
+const revision=template.match(/data-revision="([0-9a-f]{40}|)"/)?.[1];
+must(revision!==undefined,'standalone has a valid source revision field');
+const repo='https://github.com/'+app.repository.owner+'/'+app.repository.name;
+const url=revision?repo+'/tree/'+revision:repo;
+const link='<a data-bk-source href="'+url+'" rel="noopener noreferrer" target="_blank">'+url+'</a>';
+const notices=[];
+if(info.includeNotices)notices.push('<pre>'+encode(normalized(read('THIRD_PARTY_NOTICES.md').replace(/<!--\s*TEMPLATE:BEGIN\s*-->[\s\S]*?<!--\s*TEMPLATE:END\s*-->/g,'')))+'</pre>');
+for(const entry of info.bundled){
+  must(/^licenses\/[A-Za-z0-9_./-]+$/.test(entry.file)&&!entry.file.includes('..'),'bundled notice path');
+  notices.push('<details><summary>'+encode(entry.name)+'</summary><pre>'+encode(normalized(read(entry.file)))+'</pre></details>');
+}
+const fields={
+  ORIGINAL:encode(normalized(read('LICENSE'))), NAME:encode(app.name), VERSION:app.version,
+  TIME:new Date(embedded.BUILD_MANIFEST.generatedAtUtc).toISOString().slice(0,16).replace('T',' ')+' UTC',
+  REV:revision, VARIANT:'', CREDIT:encode(info.copyright), SOURCELINK:link, NOTICES:notices.join('\n')
+};
+const expanded=source.replace(/<!--BK:([A-Z]+)-->/g,(_,key)=>{
+  must(Object.hasOwn(fields,key),'unknown About field '+key);
+  return fields[key];
+});
+must(template.replace(/\r\n/g,'\n')===expanded.replace(/\r\n/g,'\n'),'regenerate presentation-remote.html from the current template');
 must(embedded.APP_CONFIG.version===app.version&&embedded.BUILD_MANIFEST.app.version===app.version,'standalone version matches app.config.json');
 must(embedded.BUILD_MANIFEST.app.licenseText.trim()===read('LICENSE').trim(),'standalone includes the app license');
 for(const notice of ['Kazuhiko Arase','Apache License','t-ujiie-g','Adobe Systems','PDFium Authors','LIBERATION FONT SOFTWARE']){
