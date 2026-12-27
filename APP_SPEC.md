@@ -12,7 +12,7 @@ The application is account-free. The original file stays on the computer. A trus
 
 ## 2. Release target
 
-- Version: `1.1.4`
+- Version: `1.1.5`
 - One-file readable build: `dist/index.html`
 - One-file self-extracting build: `dist/index.self-extract.html`
 - Japanese and English in the same HTML.
@@ -503,3 +503,7 @@ Hide the informational footer at 820px and below. Keep functional navigation and
 - Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
+
+## v1.1.5 — Interaction requirements
+
+Phone pairing, slides and presentation controls now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation.

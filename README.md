@@ -12,7 +12,7 @@ Use your phone to control PowerPoint (.pptx) or PDF slides on your computer.
 
 [See the start screen on a phone](assets/screenshot-mobile-en.png)
 
-Current release: **v1.1.4** · [Changelog](CHANGELOG.md)
+Current release: **v1.1.5** · [Changelog](CHANGELOG.md)
 
 ## Features
 
@@ -110,3 +110,7 @@ See [third-party notices](THIRD_PARTY_NOTICES.md) for bundled library and font l
 ## Version and licensing
 
 In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.
+
+## v1.1.5
+
+Phone pairing, slides and presentation controls now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation.
