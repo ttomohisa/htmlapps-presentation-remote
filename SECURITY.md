@@ -29,6 +29,8 @@ Presentation Remote opens the selected PPTX or PDF in the presenting computer's 
 
 A standalone HTML file is executable code. Obtain it from a trusted source and verify release checksums when available. The build pins embedded dependencies and records asset hashes in the generated dependency manifest.
 
+Both variants use `'wasm-unsafe-eval'` to compile the bundled PowerPoint fallback renderer. JavaScript `'unsafe-eval'` remains disabled and `connect-src 'none'` still applies.
+
 ## Input files
 
 The optional PowerPoint compatibility and speaker-note checks share a ZIP reader. It limits the directory to 4,000 entries and reads up to 32 MiB per expanded part and 256 MiB across both checks, including repeated reads. It checks stored and inflated lengths against the directory. These limits cover the optional checks only. Renderer memory, decoded images and the DOM can consume additional memory.

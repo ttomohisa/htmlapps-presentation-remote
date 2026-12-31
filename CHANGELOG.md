@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Bound ZIP expansion during PowerPoint compatibility checks and speaker-note extraction. Keep the deck open and flag incomplete results when optional checks fail.
+- Allow the embedded PowerPoint fallback renderer to start in the self-extracting HTML, matching the standard version.
 - Keep preview requests, images and speaker notes on the active preview channel so controls remain responsive.
 - Translate PowerPoint warnings, English connection states, thumbnail names and PDF page labels. Identify the current item and the pairing dialog for assistive technology. Release late thumbnails after a deck change.
 - Explain the SVG preview fallback in the main Help privacy notice. Run Help and footer tests alongside the other regressions.

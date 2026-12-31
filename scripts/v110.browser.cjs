@@ -13,10 +13,22 @@ if(!process.env.QA_PDF){
 let browser;const checks=[],errors=[],requests=[],warnings=[];
 async function pass(name){checks.push(name);console.log('PASS '+name)}
 async function waitText(page,selector,text,timeout=20000){await page.waitForFunction(({selector,text})=>document.querySelector(selector)?.textContent.includes(text),{selector,text},{timeout})}
-async function pageIn(viewport){const c=await browser.newContext({viewport,locale:'en'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(['warning','warn','error'].includes(m.type()))warnings.push(m.text())});p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(url))requests.push(r.url())});await p.goto(url);await p.locator('#helpButton').waitFor();return p}
+async function pageIn(viewport,entry=url){const c=await browser.newContext({viewport,locale:'en'}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(['warning','warn','error'].includes(m.type()))warnings.push(m.text())});p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(url))requests.push(r.url())});await p.goto(entry);await p.locator('#helpButton').waitFor();return p}
 (async()=>{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
  const host=await pageIn({width:1360,height:900}),phone=await pageIn({width:393,height:852});
+ const compressed=await pageIn({width:1000,height:800},pathToFileURL(path.resolve('dist/index.self-extract.html')).href);
+ assert.ok((await compressed.locator('body').innerText()).includes('v'+JSON.parse(fs.readFileSync('app.config.json','utf8')).version));
+ await pass('self-extract artifact boots with the configured footer version');
+ // The loader's CSP remains in force after document.write restores the app.
+ for(const page of [host,compressed]){
+  await page.evaluate(async()=>{
+   const bytes=await window.StandaloneAssets.bytesAsync('pptx-svg','wasm');
+   await WebAssembly.compile(bytes);
+  });
+ }
+ await pass('both variants can compile the embedded PPTX fallback renderer');
+ await compressed.close();
  assert.equal(await host.locator('#introSection').isVisible(),true,'intro visible before opening PDF');
  assert.equal(await host.locator('.privacy-badge').count(),0,'no redundant privacy badge');
  await host.locator('#fileInput').setInputFiles(pdf);await host.locator('#presenterView').waitFor({state:'visible'});await host.locator('#slideSurface canvas').waitFor();
@@ -180,6 +192,5 @@ async function pageIn(viewport){const c=await browser.newContext({viewport,local
  await pass('manual pairing keeps invalid input for correction but clears it on close');
  await host.waitForFunction(()=>document.querySelector('#timerRemainingLabel').textContent==='Overtime',null,{timeout:75000});assert.equal(await host.locator('#timerStatus').textContent(),'Running');await phone.locator('#remoteMore').click();await phone.locator('#remoteNext').click();await waitText(phone,'#remoteCommandStatus',await phone.locator('html').getAttribute('lang')==='ja'?'反映済み':'Applied');assert.equal(await host.locator('#slideNumber').inputValue(),'3');await pass('real 1-minute expiry shows overtime without stopping slide navigation');
  await phone.locator('#remoteMore').click();await phone.locator('#remoteResetTimer').click();await waitText(host,'#timerStatus','Not started');await waitText(host,'#timerText','00:00');await host.locator('#fileInput').setInputFiles(pdf);await waitText(host,'#timerRemaining','01:00');await pass('phone reset and replacement deck reset elapsed while retaining applied duration');
- const compressed=await pageIn({width:1000,height:800});await compressed.goto(pathToFileURL(path.resolve('dist/index.self-extract.html')).href);await compressed.locator('#helpButton').waitFor();assert.ok((await compressed.locator('body').innerText()).includes('v'+JSON.parse(fs.readFileSync('app.config.json','utf8')).version));await pass('self-extract artifact boots with the configured footer version');
  assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({passed:true,checks,geometry,errors,requests,warnings},null,2));await browser.close();
 })().catch(async e=>{console.error(e);for(const [i,p]of (browser?.contexts().flatMap(c=>c.pages())||[]).entries())await p.screenshot({path:path.join(out,`failure-${i}.png`)}).catch(()=>{});fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({passed:false,checks,errors,requests,warnings,error:String(e)},null,2));await browser?.close();process.exitCode=1});

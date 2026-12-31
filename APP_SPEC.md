@@ -336,6 +336,8 @@ No runtime CDN, analytics, telemetry, external font, API request, or hidden netw
 
 Production standalone HTML keeps `connect-src 'none'`. PDF.js runs entirely from embedded script/worker blobs and does not require a network connection.
 
+Both standalone variants must allow the embedded PowerPoint fallback WebAssembly module to compile. The self-extracting loader preserves the app's `'wasm-unsafe-eval'` permission without enabling JavaScript `'unsafe-eval'`.
+
 The development server is a deliberate exception: while serving `dist/index.html`, it rewrites only the development response to `connect-src 'self'` so the browser can exchange WebRTC Offer/Answer JSON with the development signaling endpoint. The PC uses loopback HTTP; the phone opens the same development app through a temporary trusted HTTPS Quick Tunnel so camera APIs remain available. Production HTML remains unchanged.
 
 WebRTC peer-to-peer DataChannels are the only intentional cross-device data path after pairing. The file itself stays on the computer, but the phone receives its name and the state, previews and notes described in section 10. Do not treat CSP or the phone’s Presenter View preference as a guarantee that slide content stays on one device.
