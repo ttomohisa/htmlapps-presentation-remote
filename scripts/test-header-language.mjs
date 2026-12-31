@@ -81,6 +81,8 @@ for(const lang of ['en','ja']){
  test(`${lang}: WebRTC privacy copy preserves the real peer-transfer boundary`,()=>{
   const h=harness(lang),help=h.copy('helpPrivacyBody');
   assert.equal(h.copy('privacyBadge'),undefined,'redundant privacy badge is not part of the landing screen');
+  assert.match(help,/SVG/,'the main disclosure covers the text and image fallback');
+  assert.match(help,lang==='ja'?/文字や画像/:/text and images/);
   assert.match(help,/WebRTC/);assert.match(help,/STUN/);assert.match(help,/TURN/);
   if(presentation){assert.match(help,lang==='ja'?/ファイル名/:/file name/i);assert.match(help,lang==='ja'?/低解像度プレビュー/:/low-resolution current\/next slide previews/);assert.match(help,lang==='ja'?/発表者ノート/:/speaker notes/);assert.match(help,lang==='ja'?/操作情報/:/control data/)}
   else assert.match(help,lang==='ja'?/接続相手へ直接/:/directly to the peer/);

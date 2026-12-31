@@ -19,6 +19,7 @@ Current release: **v1.1.5** · [Changelog](CHANGELOG.md)
 - Change slides, jump to a slide number, blank the screen, or move a pointer with your finger. On supported phones, tilt the phone to move the pointer.
 - **Presenter View** shows the current and next slides on your phone. You can expand PowerPoint speaker notes and adjust the text size (11–19 px).
 - Check elapsed time, time remaining and overtime on either device. You can also present from the computer alone.
+- Screen readers identify the current slide or PDF page, the pairing dialog and the phone controls in Japanese or English.
 
 ## How to use
 
@@ -64,6 +65,7 @@ Use a current version of Chrome or Edge on the computer. Both browsers need WebR
 ## Limitations
 
 - Each file can be up to 150 MiB (shown as 150 MB). Large or complex presentations can still run out of memory.
+- If **Compatibility check** reports an incomplete scan, check warnings and speaker notes in PowerPoint before presenting. The slides remain available when only this check fails.
 - The computer generates thumbnails for the first 80 PowerPoint slides or 32 PDF pages. You can still open later slides or pages by number.
 - PowerPoint slides are static. Animations, video and audio don't play. Fonts, shapes and charts may differ from PowerPoint. Try exporting to PDF for a closer match. PDF mode doesn't show PowerPoint speaker notes.
 
@@ -73,7 +75,7 @@ Unzip the download and open either `index.html` (standard) or `index.self-extrac
 
 When the saved HTML opens directly (`file://`) in a WebKit browser such as Safari, the embedded PDF reader can run on the main thread. Large PDFs may make the controls slower to respond. Try a current Chrome or Edge browser on the computer, or use the hosted version.
 
-Select **?** to open **How to use & notes**. Close it with **×**, Esc or a click outside. **About this app** at the end shows the version, MIT license and UTC build time. Expand **Full license text** or **Third-party libraries and licenses** to read the notices offline. The page footer is hidden on phones.
+Select **?** to open **How to use & notes**. Close it with **×**, Esc or a click outside. At the end of Help, **About this app** shows the version, UTC build time, source address and license notices offline, even when the footer is hidden at widths of 820 px or less. **Copy version info** copies only public build details. It excludes your input and filenames.
 
 ## Development and build
 
@@ -106,11 +108,3 @@ Copyright © 2026 ttomohisa · [MIT License](LICENSE)
 | pdfjs-dist | 6.3.289 | Apache-2.0 | PDF parsing and Canvas rendering |
 
 See [third-party notices](THIRD_PARTY_NOTICES.md) for bundled library and font licenses.
-
-## Version and licensing
-
-In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.
-
-## v1.1.5
-
-Phone pairing, slides and presentation controls now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation.

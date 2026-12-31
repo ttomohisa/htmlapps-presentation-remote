@@ -31,6 +31,8 @@ A standalone HTML file is executable code. Obtain it from a trusted source and v
 
 ## Input files
 
+The optional PowerPoint compatibility and speaker-note checks share a ZIP reader. It limits the directory to 4,000 entries and reads up to 32 MiB per expanded part and 256 MiB across both checks, including repeated reads. It checks stored and inflated lengths against the directory. These limits cover the optional checks only. Renderer memory, decoded images and the DOM can consume additional memory.
+
 A local presentation can be untrusted. When changing an importer:
 
 - Validate type, size, and structure before expensive processing.

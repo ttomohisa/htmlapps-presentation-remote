@@ -106,7 +106,9 @@ After PPTX parsing show a compact compatibility summary:
 - A list of affected slide numbers when feasible
 - Recommendation to export to PDF when visual fidelity matters more than editability/structure
 
-Compatibility checking is advisory and does not block presentation.
+Compatibility checking is advisory and does not block presentation. Translate warnings in the current UI language, including after a language switch. File-wide warnings have no slide jump.
+
+The compatibility and speaker-note readers share one ZIP directory and one read budget per deck. Match the embedded renderer's limits of 4,000 entries, 32 MiB per expanded part and 256 MiB in total. Count repeated reads, validate stored lengths and stop deflate as soon as the declared size is exceeded. If these optional checks cannot finish, keep the rendered deck usable and warn that checks or notes may be incomplete.
 
 ## 7. PDF handling
 
@@ -123,7 +125,7 @@ PDF files are parsed locally with embedded PDF.js and rendered page-by-page to C
 Computer:
 
 - Previous / next buttons
-- Thumbnail selection: list all slide/page numbers. Generate images for up to the first 80 PPTX slides or 32 PDF pages. Later items remain selectable.
+- Thumbnail selection: list all slide/page numbers. Generate images for up to the first 80 PPTX slides or 32 PDF pages. Later items remain selectable. Name the group, buttons and number field by document type in the current language. Update PDF placeholders on language changes. Mark exactly the current thumbnail with `aria-current` and discard results from superseded jobs.
 - Direct slide/page number input
 - Start fullscreen
 - Toggle blank screen
@@ -403,7 +405,7 @@ The production build embeds PDF.js packed CMaps and standard-font files from the
 - The remote MUST show progress states (requesting, generating, receiving, slow) rather than an undifferentiated permanent loading placeholder.
 - Presenter View bulk image transfer MUST use the dedicated preview DataChannel. The control DataChannel remains reserved for commands, state synchronization and heartbeat traffic.
 - A failed preview metadata/chunk send MUST be surfaced as a transfer failure; silently dropping a chunk is not allowed.
-- Legacy preview messages received on the control channel may still be parsed for backward compatibility, but new bulk preview requests/chunks MUST use the dedicated preview channel.
+- A phone may still read legacy preview responses on the control channel. The host ignores preview requests outside the active preview channel. All replies, including progress, notes, metadata and chunks, stay on that same preview channel. Stop the transfer if it closes or is replaced.
 - A dedicated preview-channel failure MUST NOT degrade remote navigation/control. Presenter View may become temporarily unavailable while the control channel remains fully responsive.
 
 
@@ -426,6 +428,8 @@ The patch is exact-match and fail-soft: if the pinned renderer source no longer 
 - The diagnostic UI retains the last meaningful candidate-pair counters if Chromium removes candidate-pair reports after failure. A route that previously connected must not later be misreported as “no compatible candidate pair was created.”
 
 ## WebRTC connection diagnostics (v1.0.1)
+
+Name the pairing dialog from its visible heading. Show localized connection states in the panel and diagnostics, including before pairing starts.
 
 When direct pairing fails after local and remote ICE candidates have been collected, the connection panel must inspect `RTCPeerConnection.getStats()` candidate-pair reports instead of showing only a generic failure message.
 

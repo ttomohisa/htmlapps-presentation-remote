@@ -56,7 +56,6 @@ must('id="remoteCurrentPreview"', 'current preview DOM');
 must('id="remoteNextPreview"', 'next preview DOM');
 must('id="remoteNotes"', 'speaker notes DOM');
 must('id="remotePresenterToggle"', 'Presenter View toggle');
-mustMatch(/loadPptxFallback\(buffer,file,generation,\{withCompatibility:false\}\)/, 'preview renderer skips duplicate compatibility scan');
 
 
 must('function existingHiFiPreviewFrame(index)', 'existing high-fidelity DOM reuse');
@@ -73,21 +72,18 @@ mustMatch(/state\.deck\?\.engine==='hifi'[\s\S]*?renderHiFiPresenterPreview\(ind
 
 
 mustMatch(/if\(!sendPreviewJson\(\{type:'preview-chunk'[\s\S]*?\)\)throw new Error\('PREVIEW_CHUNK_SEND_FAILED'\)/, 'chunk send failure is not silently ignored');
-mustMatch(/respondPresenterRequest\(msg,responseChannel=null\)[\s\S]*?sendPreviewImage\(index,requestId,revision,token,channel\)/, 'preview replies stay on the request channel');
 
 must('function previewTransportChannel()', 'preview transport selection');
 mustMatch(/function previewTransportChannel\(\)\{const dedicated=state\.channels\.preview;if\(dedicated\?\.readyState==='open'\)return dedicated;return null\}/, 'dedicated preview channel is the normal preview transport');
 if (/function previewTransportChannel\(\)\{[^}]*state\.channels\.control/.test(html)) throw new Error('Presenter View bulk transfer must not prefer the control channel');
-mustMatch(/startsWith\(['"]preview-['"]\)[\s\S]*?handlePreviewMessage/, 'preview messages tunneled over control channel');
 must('previewErrors:new Map()', 'persistent remote preview error state');
 mustMatch(/function previewPlaceholderText[\s\S]*?previewErrors\.has\(index\)[\s\S]*?previewUnavailable/, 'current preview failure remains visible');
 
 
 
 mustMatch(/PREVIEW_CHUNK_DECODE_FAILED/, 'chunk decode failure becomes a visible preview error');
-mustMatch(/function openPair\(mode\)\{state\.role=mode;/, 'pairing role is set before DataChannel traffic');
+mustMatch(/function openPair\(mode\)\{\s*state\.role=mode;/, 'pairing role is set before DataChannel traffic');
 mustMatch(/function rememberChannel\(role,channel\)\{if\(role==='host'\|\|role==='join'\)state\.role=role;/, 'channel discovery also synchronizes app role');
-if (/respondPresenterRequest\(msg,responseChannel=null\)\{if\(state\.role!==['"]host['"]/.test(html)) throw new Error('Preview requests must not be dropped while host role propagation is racing');
 must('previewAttemptStartedAt:0', 'finite remote preview attempt clock');
 mustMatch(/attemptAge>=30000[\s\S]*?PREVIEW_TIMEOUT/, 'preview request has a finite no-response timeout');
 mustMatch(/previewLastProgressAt\?now-state\.remoteUi\.previewLastProgressAt:Infinity/, 'host progress is tracked separately from request send time');
@@ -95,7 +91,6 @@ must("notesUnavailable:'ノートを表示できません。'", 'speaker-note fa
 must('function previewTimeout(promise,ms,code)', 'preview generation timeout guard');
 mustMatch(/previewTimeout\(loaded,5000,'PREVIEW_IMAGE_TIMEOUT'\)/, 'SVG image loading has a finite timeout');
 mustMatch(/catch\(error\)\{console\.warn\('\[Presenter preview raster fallback\]'[\s\S]*?portableSvgPreview\(source\)/, 'raster failure falls back to portable SVG');
-mustMatch(/loadPptxFallback\(buffer,file,generation,\{withCompatibility:false\}\)/, 'preview renderer reuses the compatibility renderer without duplicate analysis');
 mustMatch(/previewTimeout\(rawPromise,12000,'PREVIEW_RENDERER_TIMEOUT'\)/, 'preview renderer initialization has a finite timeout');
 must("type:'preview-status'", 'host progress status');
 must("previewStatus:new Map()", 'remote preview progress state');

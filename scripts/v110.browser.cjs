@@ -20,6 +20,21 @@ async function pageIn(viewport){const c=await browser.newContext({viewport,local
  assert.equal(await host.locator('#introSection').isVisible(),true,'intro visible before opening PDF');
  assert.equal(await host.locator('.privacy-badge').count(),0,'no redundant privacy badge');
  await host.locator('#fileInput').setInputFiles(pdf);await host.locator('#presenterView').waitFor({state:'visible'});await host.locator('#slideSurface canvas').waitFor();
+ for(const [group,field,page] of [['Pages','Page number','Page'],['ページ','ページ番号','ページ']]){
+  const list=host.getByRole('group',{name:group,exact:true});
+  assert.equal(await list.count(),1,'PDF list is named from the localized heading');
+  assert.equal(await host.getByRole('spinbutton',{name:field,exact:true}).count(),1);
+  const first=list.getByRole('button',{name:page+' 1',exact:true});
+  const second=list.getByRole('button',{name:page+' 2',exact:true});
+  assert.equal(await first.getAttribute('aria-current'),'true');
+  await second.press('Enter');
+  await host.waitForFunction(()=>document.querySelector('#thumbList [data-index="1"]').getAttribute('aria-current')==='true');
+  assert.equal(await list.locator('[aria-current="true"]').count(),1);
+  await first.press('Space');
+  await host.waitForFunction(()=>document.querySelector('#thumbList [data-index="0"]').getAttribute('aria-current')==='true');
+  await host.locator('#languageButton').click();
+ }
+ await pass('PDF group, number input and current thumbnail follow language and keyboard navigation');
  assert.equal(await host.locator('#introSection').isVisible(),false,'intro hidden after opening PDF');
  assert.equal(await host.locator('#compatDetails').getAttribute('open'),null,'compatibility check collapsed by default');
  assert.equal(await host.locator('#compatWarning').isVisible(),false,'normal PDF has no warning');
@@ -116,8 +131,15 @@ async function pageIn(viewport){const c=await browser.newContext({viewport,local
  await pass('mobile compatibility is unboxed without horizontal scrolling');
  await waitText(host,'#timerStatus','Not started');assert.equal(await host.locator('#timerText').textContent(),'00:00');
  await host.locator('#connectPhoneButton').click();await host.waitForFunction(()=>document.querySelector('[data-host-offer-code]').value.length>100);
+ assert.equal(await host.getByRole('dialog',{name:'Connect phone',exact:true}).count(),1);
  const offer=await host.locator('[data-host-offer-code]').inputValue();await phone.locator('#joinButton').click();await phone.locator('[data-copy="manualOfferReceive"]').click();await phone.locator('[data-join-offer-input]').fill(offer);await phone.locator('[data-action="join-use-offer"]').click();await phone.locator('[data-action="join-create-answer"]').click();await phone.waitForFunction(()=>document.querySelector('[data-join-answer-code]').value.length>100);
  const answer=await phone.locator('[data-join-answer-code]').inputValue();await host.locator('[data-copy="manualAnswer"]').first().click();await host.locator('[data-host-answer-input]').fill(answer);await host.locator('[data-action="host-apply-answer"]').click();await phone.locator('#remoteNext').waitFor();await waitText(phone,'#remoteConnectionText','Connected');await host.locator('#pairDialog').waitFor({state:'hidden'});await phone.locator('#pairDialog').waitFor({state:'hidden'});await pass('real WebRTC manual offer/answer pairing; file load remains idle');
+ assert.equal(await phone.getByRole('group',{name:'Presentation tools',exact:true}).count(),1);
+ assert.equal(await phone.getByRole('group',{name:'Slide controls',exact:true}).count(),1);
+ await phone.locator('#languageButton').click();
+ assert.equal(await phone.getByRole('group',{name:'発表ツール',exact:true}).count(),1);
+ assert.equal(await phone.getByRole('group',{name:'スライド操作',exact:true}).count(),1);
+ await phone.locator('#languageButton').click();
  for(const [button,slide] of [['#remoteNext','2'],['#remotePrev','1'],['#remoteNext','2']]){
    await phone.locator(button).click();
    await waitText(phone,'#remoteCurrent',slide);
