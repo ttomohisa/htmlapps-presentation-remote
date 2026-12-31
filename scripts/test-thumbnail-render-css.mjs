@@ -7,5 +7,5 @@ if (!html.includes('.pptx-dom-frame:not(.pptx-thumb-frame)>div{position:absolute
 if (!html.includes('.pptx-dom-frame.pptx-thumb-frame>div{position:relative!important;')) throw new Error('thumbnail PPTX root must stay in normal flow');
 if (html.includes('.pptx-dom-frame>div{position:absolute!important;')) throw new Error('thumbnail root is again forced absolute');
 if (!html.includes('host?.clientWidth||132')) throw new Error('thumbnail scale does not use the actual host width');
-if (!html.includes("requestAnimationFrame(()=>fitPptxDomFrame(preview))")) throw new Error('thumbnail is not refit after insertion');
+if (!html.includes("requestAnimationFrame(()=>{if(isCurrent())fitPptxDomFrame(preview)})")) throw new Error('thumbnail is not refit after insertion');
 console.log('thumbnail PPTX scaling/layout regression checks passed');

@@ -15,6 +15,21 @@ assert.ok(fragment(all[0]).includes("q('[data-join-scan]').hidden=true"));
 assert.ok(fragment(all[0]).includes("q('[data-join-scan]').hidden=Boolean(state.join.pendingOffer)"));
 assert.ok(fragment(all[0]).includes("setCoach('join','failed');setStatus('join',t('retryExhausted')"));
 for(const s of all.slice(1)){assert.ok(s.includes('data-i18n="helpRtcNearby"'));assert.equal((s.match(/helpRtcNearby:/g)||[]).length,2);}
+// Render the same localized connection labels used by the diagnostic panel.
+{
+  const source=fragment(all[0]);
+  const copy=source.slice(0,source.indexOf('  const defaults ='));
+  const translation=source.split('\n').filter(line=>/const t = key =>|function stateLabel\(/.test(line));
+  const context={language:'en'};
+  vm.runInNewContext([copy,...translation].join('\n'),context);
+  for(const value of ['new','gathering','complete','checking','connected','completed','connecting','disconnected','failed','closed']){
+    assert.notEqual(context.stateLabel(value),value,'do not show raw WebRTC state '+value);
+    assert.match(context.stateLabel(value),/^[A-Z][a-z]/);
+  }
+  assert.equal(context.stateLabel('new'),'Not started');
+  context.language='ja';
+  assert.equal(context.stateLabel('new'),'未開始');
+}
 // The last failed attempt increments the generation before its finally block runs.
 // Exercise that path with synthetic candidates, no network or actual timers.
 {

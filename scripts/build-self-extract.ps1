@@ -120,13 +120,21 @@ $faviconTag = Get-EmbeddedFaviconTag $inputHtml
 $sourceBytes = $inputBytes.Length
 $gzipBytes = $compressedBytes.Length
 
+# The loader's policy still applies after document.write. Inherit only the
+# app's explicit WebAssembly permission, never a general JavaScript eval grant.
+$sourcePolicy = [regex]::Match($inputHtml, '<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"', 'IgnoreCase').Groups[1].Value
+$wasmSource = ""
+if ($sourcePolicy -match "(?:^|;)\s*script-src\s+[^;]*'wasm-unsafe-eval'") {
+  $wasmSource = " 'wasm-unsafe-eval'"
+}
+
 $wrapper = @"
 <!doctype html>
 <html lang="ja">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'$wasmSource blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex,nofollow">
   <meta name="generator" content="single-html-app-template self-extract builder">
   <meta name="self-extract-source-sha256" content="$sourceSha256">

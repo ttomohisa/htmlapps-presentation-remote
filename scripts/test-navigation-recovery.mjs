@@ -98,3 +98,20 @@ test('retry UI stays hidden for ordinary loading and identifies only explicit re
  assert.match(html,/remote-preview-retry\{[^}]*grid-column:1\/-1/);
  assert.ok(html.indexOf('id="remotePreviewRetry"')>html.indexOf('id="remoteNotesBody"'),'landscape notes remain the second grid cell');
 });
+test('a superseded thumbnail job disposes its late view without touching the list',async()=>{
+ for(const key of ['generation','thumbJob']){
+  const pending=deferred(),preview=element(),list={...element(),querySelector:()=>preview};
+  const state={generation:1,thumbJob:0,total:1,current:0,kind:'pptx',deck:{render:()=>pending.promise}};
+  const c=context(['buildThumbs','discardRenderedView'],{
+   state,$:()=>list,document:{createElement:()=>({...element(),addEventListener(){},querySelector:()=>preview})},
+   updateCurrentThumb(){},refreshThumbnailLabels(){},setTimeout
+  });
+  c.buildThumbs(1);
+  state[key]++;
+  let disposed=0;
+  pending.resolve({...element(),dispose(){disposed++}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(preview.children,[]);
+  assert.equal(disposed,1);
+ }
+});

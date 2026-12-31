@@ -25,7 +25,7 @@ function allChildren(root,predicate,found=[]){
  for(const child of root.children||[])allChildren(child,predicate,found);
  return found;
 }
-function harness(lang='ja',warnings=Array.from({length:17},(_,i)=>({type:'unsupported',label:'Unsupported picture',slide:i}))){
+function harness(lang='ja',warnings=Array.from({length:17},(_,i)=>({type:'compatMotion',slide:i}))){
  const host=fakeElement(),badge=fakeElement();
  const elements={'#compatSummary':host,'#compatWarning':badge};
  const state={kind:'pptx',total:20,compat:warnings,deck:{engine:'hifi',errorSlides:()=>[3]}};
@@ -61,7 +61,7 @@ test('every warning group offers direct slide-number buttons and accessible labe
 });
 
 test('warning jump labels follow the current language and exclude invalid slides',()=>{
- const {host}=harness('en',[{type:'x',label:'Issue',slide:1},{type:'x',label:'Issue',slide:-2},{type:'x',label:'Issue',slide:99},{type:'x',label:'Issue',slide:1}]);
+ const {host}=harness('en',[1,-2,99,1].map(slide=>({type:'compatMotion',slide})));
  const links=allChildren(host,e=>e.className==='compat-slide-jump');
  assert.equal(links.length,2,'valid PPTX warning and separate render error are both linked');
  const issue=links.find(el=>el.dataset.compatSlideIndex==='1');
@@ -97,4 +97,25 @@ test('delegated warning click navigates and reveals the slide, but ignores inval
  assert.deepEqual(navigations,[3],'out-of-range warning numbers never navigate');
  state.current=5;await click(5);
  assert.equal(scrollCount,2,'already open slide can be brought into view');
+});
+
+test('a language change translates existing compatibility results without reparsing the deck',()=>{
+ const {host,context,state}=harness('ja',[
+  {type:'compatMotion',slide:0},{type:'compatAudio',slide:0},{type:'compatVideo',slide:1},
+  {type:'compatHidden',slide:1},{type:'compatFonts'},{type:'compatIncomplete'}
+ ]);
+ const start=source.indexOf('const T={');
+ vm.runInContext(source.slice(start,source.indexOf('const $=',start))+'\n'+source.split('\n').find(s=>s.startsWith('function tr(')),context);
+ state.deck.errorSlides=()=>[];
+ for(const [lang,terms] of [
+  ['ja',[/アニメーション/,/音声/,/動画/,/非表示/,/フォント/,/ノート/]],
+  ['en',[/animation/i,/audio/i,/video/i,/hidden/i,/font/i,/notes/i]]
+ ]){
+  state.lang=lang;
+  context.renderCompatibility();
+  const labels=allChildren(host,e=>e.className==='compat-issue').map(el=>el.textContent);
+  assert.equal(labels.length,terms.length);
+  terms.forEach((term,i)=>assert.match(labels[i],term));
+  assert.equal(allChildren(host,e=>e.className==='compat-slide-jump').length,4,'file-wide notices have no false slide links');
+ }
 });

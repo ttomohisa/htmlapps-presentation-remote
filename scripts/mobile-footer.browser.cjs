@@ -75,6 +75,8 @@ async function checkCameraFailure(page,language,label){
  });
  await page.locator('#joinButton').click();
  const dialog=page.locator('#pairDialog'),warning=dialog.locator('[data-camera-warning="join"]');
+ assert.equal(await page.getByRole('dialog',{name:language==='ja'?'PCに接続':'Connect to computer',exact:true}).count(),1);
+ assert.equal(await dialog.locator('[data-status-text="join"]').innerText(),language==='ja'?'未開始':'Not started');
  await warning.waitFor({state:'visible'});
  assert.ok(await warning.isVisible(),label+': camera denial must be inside the modal, not a toast behind it');
  assert.equal(await warning.getAttribute('role'),'status');
@@ -101,7 +103,7 @@ async function checkCameraFailure(page,language,label){
 
 async function main(){
  fs.mkdirSync(evidence,{recursive:true});const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
- try{for(const language of ['ja','en'])for(const [width,height,touch]of [[1360,900,false],[721,568,false],[720,568,false],[320,568,true],[360,640,true],[390,844,true],[393,252,true],[900,500,true]]){
+ try{for(const language of ['ja','en'])for(const [width,height,touch]of [[1360,900,false],[821,900,false],[820,900,true],[721,568,false],[720,568,false],[320,568,true],[360,640,true],[390,844,true],[393,252,true],[900,500,true]]){
  const context=await browser.newContext({viewport:{width,height},locale:language,reducedMotion:'reduce',hasTouch:touch});
  const page=await context.newPage(),errors=[],requests=[],label=`${language}-${width}x${height}${touch?'-coarse':''}`;
  let chooserCount=0;

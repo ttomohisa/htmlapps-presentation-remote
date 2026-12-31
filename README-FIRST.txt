@@ -13,10 +13,12 @@ Presentation Remote
    スマホの「その他」からもタイマーを操作できます。
 
 資料ファイル本体をサーバーやスマホに送ることはありません。ただし、接続した
-スマホにはファイル名やスライド番号が伝わります。初回はPresenter Viewがオンで、
-スライドのプレビューと、閉じている発表者ノートも届きます。信頼できる端末だけを
-接続し、QRコードや接続コードを他の人に見せないでください。共有しない資料に
-替える前に、スマホの「その他」→「接続画面へ戻る」で切断してください。
+スマホにはファイル名やスライド番号が伝わります。Presenter Viewは初期設定で
+オンです。スライドのプレビューに加え、ノートを閉じていても発表者ノートの
+内容が届きます。PowerPointのプレビューは、文字や画像を含むSVG形式で届く
+こともあります。信頼できる端末だけを接続し、QRコードや接続コードを他の人に
+見せないでください。共有しない資料に替える前に、スマホの「その他」→
+「接続画面へ戻る」で切断してください。
 
 詳しい手順：README.ja.md またはアプリ右上の「？」
 
@@ -36,8 +38,9 @@ English
 
 The app never uploads your original file to a server or sends it to the
 phone. The phone receives the file name and slide position. Presenter View
-starts on by default and sends slide previews and speaker notes even
-when the notes panel is collapsed. Pair only with a trusted device. Keep
+is on by default and sends slide previews and speaker notes even when
+the notes panel is collapsed. PowerPoint previews may be SVG files with
+slide text and images. Pair only with a trusted device. Keep
 QR and pairing codes private. Before opening a private file, disconnect
 on the phone with More → Back to pairing.
 

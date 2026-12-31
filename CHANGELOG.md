@@ -1,14 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Bound ZIP expansion during PowerPoint compatibility checks and speaker-note extraction. Keep the deck open and flag incomplete results when optional checks fail.
+- Allow the embedded PowerPoint fallback renderer to start in the self-extracting HTML, matching the standard version.
+- Keep preview requests, images and speaker notes on the active preview channel so controls remain responsive.
+- Translate PowerPoint warnings, English connection states, thumbnail names and PDF page labels. Identify the current item and the pairing dialog for assistive technology. Release late thumbnails after a deck change.
+- Explain the SVG preview fallback in the main Help privacy notice. Run Help and footer tests alongside the other regressions.
+
 ## 1.1.5 - 2026-12-27
 
 - Phone pairing, slides and presentation controls now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation.
-
-## Unreleased
-
-- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Hide the informational footer at widths of 820 px or less. Keep the source address and full license notices available offline in Help, including the original Apache 2.0 license for jsQR.
 - Add a version-only copy action with a manual fallback when clipboard access is denied.
-- Include the original Apache 2.0 license for the bundled jsQR decoder.
 
 ## 1.1.4 - 2026-12-15
 
@@ -59,11 +63,7 @@
 - Add explicit start/pause/resume/reset, host-synchronized elapsed/remaining/overtime, and applied unlimited/preset/custom 1–180 minute durations. Loading a deck no longer starts timing; fullscreen remains independent.
 - Keep the QR scanner guide square and centered across camera-frame sizes and orientation changes without altering camera or decoder input.
 - Add behavioral regressions, retain legacy navigation without claiming unsupported confirmation, and update Japanese/English Help.
-
-
-- Hide only the informational footer at the existing smartphone layout query `(max-width:720px), (max-height:560px) and (orientation:landscape) and (max-width:1000px)`; preserve desktop visibility and functional controls. Preserve the distinct no-deck-upload and direct WebRTC explanations; do not replace them with a wholly-local claim.
-
-
+- Hide the informational footer on phones while keeping controls and Help available. Explain which presentation data goes directly to the paired phone.
 - Add a Japanese/English **More → Swipe navigation** toggle, on by default and kept only in page memory. Disabling swipes preserves buttons, slide jumps and drag-click suppression; changing the setting cancels an in-progress swipe.
 - Reject previous/next commands at known deck boundaries before transport sequence/debounce changes or success feedback. Unknown-total Next remains available, and host state stays authoritative.
 - Cover the swipe toggle, page-local lifetime, boundary handling, interrupted gestures and transport/feedback invariants with 26 network-free behavioral regressions.
