@@ -49,6 +49,18 @@ test('current preview channel carries progress, speaker notes and complete image
   assert.equal(preview.sent[1].text,'Speaker note');
   assert.equal(Buffer.from(preview.sent[3].data,'base64').toString(),'image');
 });
+test('a parsed deck remains unavailable for preview requests until the first render completes',async()=>{
+  const {c,control,preview,state}=setup();
+  state.deckOpening=true;
+  c.handlePreviewMessage('host',request,preview);
+  await flush();
+  assert.deepEqual(control.sent,[]);
+  assert.deepEqual(preview.sent.map(m=>[m.type,m.stage]),[['preview-status','requesting']]);
+  state.deckOpening=false;preview.sent.length=0;
+  c.handlePreviewMessage('host',request,preview);
+  await flush();
+  assert.deepEqual(preview.sent.map(m=>m.type),['preview-status','preview-notes','preview-meta','preview-chunk']);
+});
 test('a channel replacement during rendering never reroutes an earlier reply',async()=>{
   const {c,control,preview,state}=setup();
   const replacement=channel('presentation-preview');

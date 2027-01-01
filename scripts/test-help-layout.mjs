@@ -56,13 +56,15 @@ function helpHarness(){
  const $=selector=>{
   if(!nodes.has(selector))nodes.set(selector,{open:false,events:{},
    addEventListener(type,handler){this.events[type]=handler},
-   showModal(){this.open=true},close(){this.open=false}});
+   getBoundingClientRect(){return {top:10,left:10,right:110,bottom:110}},
+   showModal(){this.open=true},close(){this.open=false;this.events.close?.()}});
   return nodes.get(selector);
  };
  const begin=source.indexOf("$('#helpButton').addEventListener('click'");
  const end=source.indexOf("$('#closePairButton').addEventListener",begin);
  assert.ok(begin>=0&&end>begin,'extract only actual Help event bindings');
- vm.runInNewContext(source.slice(begin,end),{$});
+ const helper=source.slice(source.indexOf('function dismissOnBackdrop('),source.indexOf('function leavePage('));
+ vm.runInNewContext(helper+source.slice(begin,end),{$});
  return {$,dialog:$('#helpDialog')};
 }
 
@@ -73,7 +75,8 @@ test('actual Help handlers support repeated open, Close and backdrop dismissal',
   dialog.events.click({target:{}});assert.equal(dialog.open,true,'body clicks keep Help open');
   $('#closeHelpButton').events.click();assert.equal(dialog.open,false);
   $('#helpButton').events.click();assert.equal(dialog.open,true);
-  dialog.events.click({target:dialog});assert.equal(dialog.open,false);
+  const backdrop={target:dialog,isTrusted:true,isPrimary:true,pointerId:1,button:0,clientX:2,clientY:2,detail:1};
+  dialog.events.pointerdown(backdrop);dialog.events.pointerup(backdrop);dialog.events.click(backdrop);assert.equal(dialog.open,false);
  }
  assert.equal(dialog.events.cancel,undefined,'native Escape cancellation is not intercepted by Help');
 });
