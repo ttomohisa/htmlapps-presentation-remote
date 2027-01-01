@@ -12,7 +12,7 @@ The application is account-free. The original file stays on the computer. A trus
 
 ## 2. Release target
 
-- Version: `1.1.5`
+- Version: `1.1.6`
 - One-file readable build: `dist/index.html`
 - One-file self-extracting build: `dist/index.self-extract.html`
 - Japanese and English in the same HTML.
@@ -60,7 +60,9 @@ Changing the source is a hard state boundary:
 - Clear thumbnails, compatibility results, current index, and presentation state.
 - Ignore stale async parse/render results.
 
-No persistence of the selected file. Reloading the page clears the deck. Replacing a deck does not disconnect the paired browser.
+Notify the paired phone as soon as an accepted replacement starts loading. Until a deck is ready, do not display the previous title, slide numbers, previews or notes, or accept slide commands as if the previous deck were still open. A failed parse leaves both sides without a deck; selecting a valid file restores normal operation without re-pairing. Canceling the file picker does not start a replacement.
+
+No persistence of the selected file. Reloading the page clears the deck. When the browser suspends the page in its back/forward cache, keep the current deck and slide in memory. Release the camera, wake lock and peer connection. On restoration, allow fresh pairing; never reopen the camera automatically. A final unload still releases the deck. Replacing a deck does not disconnect the paired browser.
 
 ## 5. PPTX renderer
 
@@ -117,7 +119,7 @@ PDF files are parsed locally with embedded PDF.js and rendered page-by-page to C
 - On direct `file://` loads in Apple-vendor WebKit, preload the embedded worker module for PDF.js to run on the main thread. This avoids the nested Blob Worker import that can stall local PDFs. Large files may temporarily slow the UI. Keep the normal embedded worker route for hosted pages and other browsers.
 - No external PDF service is used.
 - Page count comes from PDF.js (`PDFDocumentProxy.numPages`).
-- Pages and thumbnails are rendered to local Canvas elements.
+- Pages and thumbnails are rendered to local Canvas elements. Fit the page to the available stage in both dimensions without changing its aspect ratio, including in fullscreen and on a 320 px viewport. Limit backing-canvas allocation separately from its displayed size.
 - `useWasm: false` avoids hidden runtime WASM fetches; system fonts are allowed as a local fallback.
 
 ## 8. Presentation controls
@@ -185,7 +187,7 @@ For both modes:
 
 Reuse `components/webrtc-qr-pairing.html` and its dependency configuration.
 
-- Fully serverless manual QR signaling.
+- Fully serverless manual QR signaling. When a QR code is enlarged, the first Escape closes only the enlargement; the current QR code and pairing dialog remain available.
 - `iceServers: []`.
 - No configured STUN or TURN servers, WebSocket or signaling API in the distributed app.
 - Same-LAN direct connectivity is expected.
@@ -210,8 +212,10 @@ Protocol v4 JSON messages use three purpose-specific DataChannels. Unknown messa
 The reliable ordered `presentation-control` channel carries host state, commands and heartbeat messages. Host -> remote state snapshot:
 
 ```json
-{"type":"state","v":4,"hostSession":"host-session","revision":12,"index":4,"total":18,"title":"demo.pptx","kind":"pptx","deckRevision":3,"blank":false,"pointer":true,"elapsedMs":321000}
+{"type":"state","v":4,"hostSession":"host-session","revision":12,"phase":"ready","index":4,"total":18,"title":"demo.pptx","kind":"pptx","deckRevision":3,"blank":false,"pointer":true,"elapsedMs":321000}
 ```
+
+`phase` is an additive v4 field: `ready` means the deck can be controlled; `loading`, `error` and `empty` mean it cannot. A snapshot without `phase` is treated as the legacy ready state. Non-ready snapshots carry no file name or kind, `index: 0` and `total: null`. Show a localized status rather than treating those fields as slide 1 of an unknown deck. They do **not** signal a disconnected phone.
 
 `deckRevision` changes whenever the host source deck changes. The remote must discard cached previews, speaker notes and partial preview assemblies when a new revision is observed.
 
@@ -231,16 +235,16 @@ Both peers exchange heartbeat messages on the control channel:
 {"type":"pong","id":"session:7"}
 ```
 
-The measured round-trip time is advisory UI only; a missing heartbeat contributes to the reconnecting state but never pauses the local presentation.
+The measured round-trip time is advisory UI only; a missing heartbeat contributes to the reconnecting state but never pauses the local presentation. A matching pong on the active control channel during the grace period restores the connection indicator and cancels the pending timeout. Pongs from a superseded channel must not revive it.
 
 The lossy `presentation-pointer` channel carries relative touch movement or the latest absolute motion-pointer position:
 
 ```json
-{"type":"pointer-delta","dx":0.012,"dy":-0.004}
-{"type":"pointer-absolute","x":0.62,"y":0.41}
+{"type":"pointer-delta","dx":0.012,"dy":-0.004,"hostSession":"pc-session","deckRevision":2}
+{"type":"pointer-absolute","x":0.62,"y":0.41,"hostSession":"pc-session","deckRevision":2}
 ```
 
-Pointer messages are deliberately lossy. If the pointer channel buffer is backed up, stale motion packets may be dropped rather than increasing latency.
+Pointer messages carry the current host session and deck revision; stale stamped moves and moves arriving on superseded channels are ignored. Older peers without these fields remain supported, but use the same version on both devices for deck-scoped pointer protection. Pointer messages are deliberately lossy. If the pointer channel buffer is backed up, stale motion packets may be dropped rather than increasing latency.
 
 Presenter View uses the ordered `presentation-preview` DataChannel for its request/response path. The reliable `presentation-control` DataChannel is intentionally kept free for commands, state synchronization and heartbeat traffic. The remote requests at most the current and next slide that are missing from its cache:
 
@@ -258,7 +262,7 @@ The host immediately returns a small progress status, then speaker-note text and
 
 The phone keeps up to four previews and four note entries in separate caches. Disabling Presenter View stops further preview requests and releases cached Blob URLs. A source-deck revision mismatch causes incoming preview data to be ignored.
 
-For PPTX, the host generates Presenter View previews from the primary `@aiden0z/pptx-renderer` output first. The current presenter DOM and already-rendered thumbnail DOM are preferred because they are the same visual path the user sees on the PC. If neither exists yet, the host performs a low-priority render with the same presentation model and renderer. The DOM snapshot is made self-contained, including Canvas content and Blob-backed local pictures, before it is rasterized to the 420 px transfer image. Only if this high-fidelity path fails does the host lazily initialize the already bundled `pptx-svg` compatibility renderer. Speaker notes are extracted locally by following the slide relationship to `notesSlide` and reading the `body` placeholder. For PDF, previews are rendered from the local PDF.js document and the UI explicitly states that PowerPoint speaker notes are not available.
+For PPTX, the host generates Presenter View previews from the primary `@aiden0z/pptx-renderer` output first. The current presenter DOM and already-rendered thumbnail DOM are preferred because they are the same visual path the user sees on the PC. If neither exists yet, the host performs a low-priority render with the same presentation model and renderer. The DOM snapshot is made self-contained, including Canvas content and Blob-backed local pictures, before it is rasterized to the 420 px transfer image. Only if this high-fidelity path fails does the host lazily initialize the already bundled `pptx-svg` compatibility renderer. Speaker notes are extracted locally by following the slide relationship to `notesSlide` and reading the `body` placeholder. Keep paragraph breaks and explicit DrawingML line breaks (`a:br`, entered with Shift+Enter) in their original order. For PDF, previews are rendered from the local PDF.js document and the UI explicitly states that PowerPoint speaker notes are not available.
 
 ## 12. Async phases
 
@@ -306,7 +310,7 @@ Help dialog:
 - The native Help modal has a viewport-bounded height with dynamic viewport and safe-area support. Its heading and Close button remain visible while only the Help body scrolls.
 - The document root and body do not scroll while any native modal is open. Dismissal removes that CSS-only lock without changing page scroll position or dialog handlers.
 - Keep the original-file boundary and direct WebRTC disclosure in Help. End with localized **アプリ情報 / About this app** (round information icon), the configured version, MIT license and actual UTC build time from `BUILD_MANIFEST.generatedAtUtc`. Keep the app license and third-party notices readable offline in both standalone variants.
-- Close, Escape and backdrop dismissal remain available. The closed Help dialog stays hidden, and pairing, slide-jump and development dialogs keep their existing layouts and behavior.
+- Close, Escape and backdrop dismissal remain available. For Help and the phone slide selector, a click or tap must begin and end outside the dialog to dismiss it. Dragging across its edge does not dismiss it. The closed Help dialog stays hidden.
 - Verify Japanese and English at desktop, narrow-phone and short 393×252 viewports: read the final Help item, keep Close visible, reject outside scroll movement, then dismiss and reopen; normal page scrolling must resume after dismissal.
 
 ## 14. Accessibility

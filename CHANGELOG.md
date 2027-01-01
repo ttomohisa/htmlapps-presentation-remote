@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.1.6 - 2027-01-01
+
+- Keep a paired phone in step with the computer when changing files. Clear the previous deck and disable its controls during loading or after a failed replacement; recover without re-pairing when a valid file opens. Ignore delayed pointer moves from the previous deck.
+- Fit PDF pages to the available stage without stretching on narrow screens or leaving unused space in fullscreen. Keep the rendering memory budget separate from the display size.
+- Restore the connection indicator when heartbeat replies resume within the grace period. Keep explicit line breaks in PowerPoint speaker notes on the phone.
+- Let Escape close an enlarged QR without dismissing pairing. Keep Help and the phone slide selector open when a drag crosses the edge of the dialog.
 
 - Bound ZIP expansion during PowerPoint compatibility checks and speaker-note extraction. Keep the deck open and flag incomplete results when optional checks fail.
+- When the browser restores a cached page after Back, keep the selected slide available and let the user pair again. Do not keep the peer session or camera running.
 - Allow the embedded PowerPoint fallback renderer to start in the self-extracting HTML, matching the standard version.
 - Keep preview requests, images and speaker notes on the active preview channel so controls remain responsive.
 - Translate PowerPoint warnings, English connection states, thumbnail names and PDF page labels. Identify the current item and the pairing dialog for assistive technology. Release late thumbnails after a deck change.

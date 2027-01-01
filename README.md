@@ -12,12 +12,12 @@ Use your phone to control PowerPoint (.pptx) or PDF slides on your computer.
 
 [See the start screen on a phone](assets/screenshot-mobile-en.png)
 
-Current release: **v1.1.5** · [Changelog](CHANGELOG.md)
+Current release: **v1.1.6** · [Changelog](CHANGELOG.md)
 
 ## Features
 
 - Change slides, jump to a slide number, blank the screen, or move a pointer with your finger. On supported phones, tilt the phone to move the pointer.
-- **Presenter View** shows the current and next slides on your phone. You can expand PowerPoint speaker notes and adjust the text size (11–19 px).
+- **Presenter View** shows the current and next slides on your phone. PowerPoint speaker notes keep the line breaks you entered with Shift+Enter. You can expand the notes and adjust the text size (11–19 px).
 - Check elapsed time, time remaining and overtime on either device. You can also present from the computer alone.
 - Screen readers identify the current slide or PDF page, the pairing dialog and the phone controls in Japanese or English.
 
@@ -41,12 +41,13 @@ Open the same version on both devices. Connect them to the same Wi-Fi or another
 - **Timer:** In **Presentation timer** on the computer or **More** on the phone, choose **No limit**, a preset or a whole number from 1 to 180 minutes, then select **Apply**. The main timer button on the computer switches between **Start talk**, **Pause** and **Resume**. **Reset** clears elapsed time, as does changing decks. Both keep the time limit. Slides still work after time runs out.
 - **Computer:** **Black screen** hides the slide. **Pointer** shows or hides the pointer. A check mark means the option is on. These controls do not stop the phone from receiving previews or notes.
 - **Computer shortcuts:** Right, Down, Page Down or Space advances. Left, Up or Page Up goes back. Home and End jump to the first and last slides. B toggles a blank screen, F toggles fullscreen and Esc exits fullscreen. Shortcuts pause while a dialog or interactive control is in use.
-- **Finish:** Choose **More → Back to pairing** on the phone to disconnect. Reloading the computer's page clears the deck, connection and timer settings.
+- **Finish:** Choose **More → Back to pairing** on the phone to disconnect. Reloading the computer's page clears the deck, connection and timer settings. If Back restores the previous deck from browser memory, pair the phone again.
 
 ### Troubleshooting
 
 - **Can't pair?** Open **Technical connection details** to check connection candidates and attempts. Guest Wi-Fi, client isolation, VPNs and firewalls can block a direct connection even on the same Wi-Fi. Check whether your network permits traffic between devices. On Android 17 or later, also check Chrome's Nearby devices permission if listed.
 - **Lost the connection?** Keep presenting on the computer. If the phone doesn't reconnect automatically, select **Reconnect** and pair again.
+- **Changed files?** The phone stays paired. When the computer starts opening a replacement, the phone clears the old slides and notes. Slide controls become available once the new deck is ready. If the replacement won’t open, choose another file on the computer; there’s no need to pair again.
 - **Missing a preview or notes?** If **Retry previews / notes** appears, tap it to request just the failed items. Content that already loaded stays in place.
 
 ## Privacy and networking
@@ -71,7 +72,7 @@ Use a current version of Chrome or Edge on the computer. Both browsers need WebR
 
 ## Single HTML and offline use
 
-Unzip the download and open either `index.html` (standard) or `index.self-extract.html` (self-extracting). Each works on its own in a browser that supports gzip decompression. Presenting on the computer works offline. Phone control still needs a network path between devices. If a PowerPoint file won’t open in the self-extracting version, try `index.html` or export the presentation to PDF.
+Unzip the download and open either `index.html` (standard) or `index.self-extract.html` (self-extracting). Each works on its own in a browser that supports gzip decompression. Presenting on the computer works offline. Phone control still needs a network path between devices. Both variants include the PowerPoint compatibility renderer.
 
 When the saved HTML opens directly (`file://`) in a WebKit browser such as Safari, the embedded PDF reader can run on the main thread. Large PDFs may make the controls slower to respond. Try a current Chrome or Edge browser on the computer, or use the hosted version.
 
@@ -90,6 +91,8 @@ node scripts/test-all.mjs
 ```
 
 - With Playwright and Chromium installed, run `node scripts/v110.browser.cjs` after building to test pairing, the timer and the QR scan guide with a synthetic PDF. Run `node scripts/mobile-footer.browser.cjs` for the responsive layout. See the [offline checklist](https://github.com/ttomohisa/htmlapps-presentation-remote/blob/main/VERIFY_OFFLINE.md).
+- Merging a new version into `main` builds the two HTML files, the ZIP and `SHA256SUMS.txt` for GitHub Releases. The release workflow checks that the new tag points to the tested commit. It leaves an existing complete release unchanged.
+- Use `node scripts/sync-review.browser.cjs`, `node scripts/visual-review.browser.cjs`, `node scripts/notes-review.browser.cjs` and `node scripts/dialog-review.browser.cjs` to check deck replacement, PDF fitting, notes and dialog behavior. Set `APP_HTML` to test a particular built HTML file; the default is `dist/index.html`.
 - With GitHub Pages configured to use GitHub Actions, the Pages workflow checks the build and publishes `dist/` on pushes to `main` or manual dispatch.
 - **Development only:** `start-dev.bat` uses a temporary Cloudflare Quick Tunnel and a development server to exchange pairing data. This differs from manual pairing in the distributed app. Don't expose real presentations or connection codes.
 
